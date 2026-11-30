@@ -185,6 +185,8 @@ export function Matches() {
           />
           {mps.isLoading || stages.isLoading ? (
             <Loading />
+          ) : mps.error ? (
+            <ErrorState error={mps.error} />
           ) : eventMatches.length === 0 ? (
             <Empty title="No matches for this event yet">Create them on Match Setup.</Empty>
           ) : grouped.length === 0 ? (
