@@ -16,7 +16,7 @@ values
   ('SOC',  'Soccer',               'single_elimination',  'North Fort Athletic Complex',  '1-2 SBCT',        20, true, 'planning', true, 1, 'Preliminary - editable'),
   ('CMB',  'Combatives',           'weight_class',        'Soldier Field House',          'Bayonet Academy', 20, true, 'planning', true, 2, 'Preliminary - editable'),
   ('ESP',  'E-Sports',             'single_elimination',  'Warrior Zone',                 '2-2 SBCT',        20, true, 'planning', true, 3, 'Preliminary - editable'),
-  ('DB',   'Softball / Dodgeball', 'pool_then_playoff',   'North Fort PT Site',           '16th CAB',        20, true, 'planning', true, 4, 'Preliminary - editable'),
+  ('DB',   'Dodgeball',            'pool_then_playoff',   'North Fort PT Site',           '16th CAB',        20, true, 'planning', true, 4, 'Preliminary - editable'),
   ('BSK',  'Basketball',           'consolation_bracket', 'Wilson Gym',                   '2-2 SBCT',        20, true, 'planning', true, 5, 'Preliminary - editable'),
   ('FFB',  'Flag Football',        'single_elimination',  'Cowen Stadium / Raptor Field', '16th CAB',        20, true, 'planning', true, 6, 'Preliminary - editable'),
   ('BPT',  'Brostrom PT',          'heat_time',           'MDC-PAC HQ',                   '1-51 ADA',        20, true, 'planning', true, 7, 'Preliminary - editable'),

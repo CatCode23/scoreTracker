@@ -121,10 +121,29 @@ export function useMatches(eventId?: string) {
 export function useMatchParticipants(eventId?: string) {
   return useQuery({
     queryKey: ['ops', 'match-participants', eventId ?? 'all'],
-    queryFn: () => {
-      let q = supabase.from('match_participants').select('*, matches!inner(event_id)');
-      if (eventId) q = q.eq('matches.event_id', eventId);
-      return rows<MatchParticipant>(q.order('slot'));
+    // match_participants has two links to matches (match_id and source_match_id), so an
+    // embedded `matches!inner(...)` filter is ambiguous and the API rejects it. Look up the
+    // event's match ids first instead.
+    queryFn: async () => {
+      if (!eventId) {
+        return rows<MatchParticipant>(supabase.from('match_participants').select('*').order('slot'));
+      }
+      const ids = (
+        await rows<{ id: string }>(supabase.from('matches').select('id').eq('event_id', eventId))
+      ).map((m) => m.id);
+      const out: MatchParticipant[] = [];
+      for (let i = 0; i < ids.length; i += 60) {
+        out.push(
+          ...(await rows<MatchParticipant>(
+            supabase
+              .from('match_participants')
+              .select('*')
+              .in('match_id', ids.slice(i, i + 60))
+              .order('slot'),
+          )),
+        );
+      }
+      return out;
     },
     ...live,
   });

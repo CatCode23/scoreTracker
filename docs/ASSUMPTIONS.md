@@ -6,7 +6,7 @@ These assumptions were made where the specification left room for interpretation
    - `SOC` Soccer
    - `CMB` Combatives
    - `ESP` E-Sports
-   - `DB` Softball / Dodgeball
+   - `DB` Dodgeball (Softball is not played)
    - `BSK` Basketball
    - `FFB` Flag Football
    - `BPT` Brostrom PT
