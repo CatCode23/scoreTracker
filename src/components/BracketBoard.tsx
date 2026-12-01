@@ -1,12 +1,15 @@
+import { useMemo, useState } from 'react';
 import { ArrowRight, Crown } from 'lucide-react';
 import { groupBracket } from '../lib/domain/bracket';
+import { layoutBracket, shortTeamNames } from '../lib/domain/bracketLayout';
 import { formatDate, formatSeconds, formatTime, humanize } from '../lib/domain/format';
 import type { PublicMatch, PublicMatchParticipant } from '../lib/types';
 import { PublicStatusBadge } from './status';
 import { cx } from './ui';
 import { Empty } from './states';
+import { BracketTree } from './BracketTree';
 
-function valueFor(p: PublicMatchParticipant, m: PublicMatch): string {
+export function valueFor(p: PublicMatchParticipant, m: PublicMatch): string {
   if (!m.is_official) return '';
   if (p.time_seconds != null) {
     const pen = p.penalty_seconds ? ` (+${formatSeconds(p.penalty_seconds)})` : '';
@@ -106,7 +109,30 @@ export function MatchCard({
   );
 }
 
-/** Stage -> Round -> Match card board. Stacks on phones, columns on wider screens. */
+type View = 'bracket' | 'list';
+const VIEW_KEY = 'wotb.bracketView';
+function readView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'bracket';
+  } catch {
+    return 'bracket';
+  }
+}
+function saveView(v: View) {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    // private browsing etc.: the choice just isn't remembered
+  }
+}
+
+// Only used to decide whether a stage can be drawn as a bracket.
+const PROBE = { boxW: 1, boxH: 1, gapX: 1, rowH: 1, headH: 0, slotAY: 0, slotBY: 1 };
+
+/**
+ * Stage -> bracket. Elimination stages with "winner goes to" links are drawn as a printed-
+ * style bracket (Bracket view); everything else, and the List view, uses match cards by round.
+ */
 export function BracketBoard({
   matches,
   participants,
@@ -114,31 +140,87 @@ export function BracketBoard({
   matches: PublicMatch[];
   participants: PublicMatchParticipant[];
 }) {
+  const [view, setView] = useState<View>(readView);
+  const stages = useMemo(() => groupBracket(matches), [matches]);
+  const drawable = useMemo(
+    () =>
+      new Set(
+        stages
+          .filter((st) => st.stage_type !== 'pool')
+          .filter((st) =>
+            layoutBracket(
+              st.rounds.flatMap((r) => r.matches),
+              PROBE,
+            ),
+          )
+          .map((st) => st.stage_id),
+      ),
+    [stages],
+  );
+  const short = useMemo(() => shortTeamNames(participants.map((p) => p.team_name)), [participants]);
   if (matches.length === 0)
     return <Empty title="No bracket published yet">Check back once matches are scheduled.</Empty>;
   const byMatch = new Map<string, PublicMatchParticipant[]>();
   for (const p of participants) byMatch.set(p.match_id, [...(byMatch.get(p.match_id) ?? []), p]);
-  const stages = groupBracket(matches);
+  const pick = (v: View) => {
+    setView(v);
+    saveView(v);
+  };
   return (
     <div className="space-y-6">
+      {drawable.size > 0 && (
+        <div className="flex justify-end">
+          <div
+            role="radiogroup"
+            aria-label="Bracket display"
+            className="inline-flex overflow-hidden rounded-lg border-2 border-ink"
+          >
+            {(['bracket', 'list'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={view === v}
+                onClick={() => pick(v)}
+                className={cx(
+                  'min-h-touch px-4 text-sm font-bold',
+                  view === v ? 'bg-ink text-white' : 'bg-white text-ink',
+                )}
+              >
+                {v === 'bracket' ? 'Bracket' : 'List'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {stages.map((st) => (
         <section key={st.stage_id} aria-labelledby={`stage-${st.stage_id}`}>
           <h3 id={`stage-${st.stage_id}`} className="mb-2 text-lg font-bold">
             {st.stage_name}{' '}
             <span className="text-sm font-normal text-slate-600">· {humanize(st.stage_type)}</span>
           </h3>
-          <div className="grid gap-4 md:auto-cols-[minmax(260px,1fr)] md:grid-flow-col md:overflow-x-auto md:pb-2">
-            {st.rounds.map((r) => (
-              <div key={r.key} className="space-y-2">
-                <h4 className="sticky top-14 z-10 rounded bg-slate-200 px-2 py-1 text-sm font-bold uppercase tracking-wide text-slate-800 md:static">
-                  {r.round_name}
-                </h4>
-                {r.matches.map((m) => (
-                  <MatchCard key={m.id} match={m} participants={byMatch.get(m.id) ?? []} />
-                ))}
-              </div>
-            ))}
-          </div>
+          {view === 'bracket' && drawable.has(st.stage_id) ? (
+            <BracketTree
+              matches={st.rounds.flatMap((r) => r.matches)}
+              participants={participants.filter((p) =>
+                st.rounds.some((r) => r.matches.some((m) => m.id === p.match_id)),
+              )}
+              shortName={short}
+            />
+          ) : (
+            <div className="grid gap-4 md:auto-cols-[minmax(260px,1fr)] md:grid-flow-col md:overflow-x-auto md:pb-2">
+              {st.rounds.map((r) => (
+                <div key={r.key} className="space-y-2">
+                  <h4 className="sticky top-14 z-10 rounded bg-slate-200 px-2 py-1 text-sm font-bold uppercase tracking-wide text-slate-800 md:static">
+                    {r.round_name}
+                  </h4>
+                  {r.matches.map((m) => (
+                    <MatchCard key={m.id} match={m} participants={byMatch.get(m.id) ?? []} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       ))}
     </div>
