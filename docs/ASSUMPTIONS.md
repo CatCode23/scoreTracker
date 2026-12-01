@@ -134,3 +134,14 @@ These assumptions were made where the specification left room for interpretation
     Lane n for heats). So if QF2 finishes before QF1, QF2's winner is listed as team A.
     "Loser goes to" is hidden behind "Loser plays again (3rd place or consolation)".
     Existing matches with a slot keep it; CSV import still accepts optional slot columns.
+37. **Printed-style brackets on the public Bracket Board.** Elimination and consolation
+    stages are drawn like a printed tournament bracket: the side feeding the final's slot A on
+    the left, slot B on the right, the final in the middle and the 3rd-place game (fed by
+    semifinal losers) below it, joined by connector lines. The drawing comes only from the
+    "winner goes to" / "loser goes to" links, so every sport gets it with no extra setup;
+    columns follow the round order, so a first-round game lines up in the outer column even
+    when a play-in sits between. Boxes size themselves to the space: the whole bracket fits on a
+    computer, and phones use compact boxes and swipe sideways. Team names drop the sport name
+    every team shares ("1-23 IN Basketball" shows as "1-23 IN"). Tapping a game opens its
+    details. A **Bracket / List** switch (remembered on the device) keeps the card list; pools
+    and single results entries always use the list.
