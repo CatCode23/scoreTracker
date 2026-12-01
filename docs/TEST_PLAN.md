@@ -21,7 +21,7 @@ Prerequisites: test accounts (see below) and the schedule loaded.
 | 3 | Admin | Match Setup → Soccer: create stage `Championship`, matches `SOC-T1` (Round 1) and `SOC-T2` (Final). Set SOC-T1 to winner → SOC-T2 slot A. Assign Raptors=A and Lancers=B to SOC-T1 | Matches visible on the public Soccer Bracket Board with no scores |
 | 4 | Admin | Matches → Soccer → tap SOC-T1: Raptors 2, Lancers 1, winner Raptors, **Save Official Result** | "Result saved: Official"; no referee step |
 | 5 | Admin | Matches → Finished → SOC-T1 → **Edit result**: change to 3–1, reason "typo" | Saved; the audit log shows the old result voided with "Edited: typo" |
-| 6 | Public (signed out / other phone) | Open `#/sport/SOC` | Within seconds (Realtime) or ≤60 s (polling): Raptors 2 (winner crown), Lancers 1. The Results tab lists it |
+| 6 | Public (signed out / other phone) | Open `#/sport/SOC` | Within about 30 s (or at once with **Sync / Refresh**): Raptors 2 (winner crown), Lancers 1. The Results tab lists it |
 | 7 | Admin | (after step 4) Check SOC-T2 | The match screen said "Winner … moved to SOC-T2 (slot A)"; Raptors appear in SOC-T2 slot A on the public bracket without any manual step. Manually advancing another team into slot A shows the **occupied** warning and requires overwrite |
 | 8 | Admin | Ops Dashboard | No Approvals item in the menu; Soccer completion 1/2; audit log shows the result, the edit and the advancement |
 
