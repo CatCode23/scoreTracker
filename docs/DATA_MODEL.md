@@ -51,7 +51,7 @@ erDiagram
 | `scoring_settings` | `no_show_penalty` (−6), `overall_scoring_enabled`, `tournament_year`. |
 | `point_adjustments` | No-show and administrative point adjustments. Applied only by explicit action. |
 | `audit_log` | Append-only. Written only by triggers. |
-| `public_updates` | A Realtime change feed of (event_id, kind) only. |
+| `public_updates` | A change feed of (event_id, kind) only, kept for 2 days. Public pages poll it every ~30 s to know what to reload. |
 
 ### Public views (the only objects anon can read)
 

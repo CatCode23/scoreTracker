@@ -1,12 +1,7 @@
 import { Link } from 'react-router-dom';
 import { CalendarClock, ChevronRight, MapPin, Radio } from 'lucide-react';
-import {
-  usePublicEvents,
-  usePublicLastUpdate,
-  usePublicLeaderboard,
-  usePublicUpNext,
-} from '../../lib/api/public';
-import { usePublicRealtime } from '../../lib/realtime';
+import { usePublicEvents, usePublicLeaderboard, usePublicUpNext } from '../../lib/api/public';
+import { usePublicSync } from '../../lib/publicSync';
 import { isConfigured } from '../../lib/supabase';
 import { formatDate, formatDateTime, formatTime, humanize } from '../../lib/domain/format';
 import { FORMAT_LABELS } from '../../lib/types';
@@ -16,23 +11,16 @@ import { Leaderboard } from '../../components/Leaderboard';
 import { SyncButton } from '../../components/SyncButton';
 
 export function LiveIndicator() {
-  const live = usePublicRealtime();
-  const last = usePublicLastUpdate();
+  const sync = usePublicSync();
+  const ok = isConfigured && !sync.error;
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700" aria-live="polite">
-      <Radio
-        className={cx('h-4 w-4', live === 'live' ? 'text-green-700' : 'text-slate-500')}
-        aria-hidden
-      />
+      <Radio className={cx('h-4 w-4', ok ? 'text-green-700' : 'text-slate-500')} aria-hidden />
       <span className="font-semibold">
-        {live === 'live'
-          ? 'Live updates on'
-          : live === 'connecting'
-            ? 'Connecting…'
-            : 'Auto-refresh every minute'}
+        {ok ? 'Checks for new results every 30 seconds' : 'Reconnecting… tap Sync / Refresh'}
       </span>
-      {last.data?.last_updated_at && (
-        <span>· Last official update {formatDateTime(last.data.last_updated_at)}</span>
+      {sync.data?.lastUpdateAt && (
+        <span>· Last official update {formatDateTime(sync.data.lastUpdateAt)}</span>
       )}
     </p>
   );

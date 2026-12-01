@@ -74,8 +74,15 @@ These assumptions were made where the specification left room for interpretation
     - Email link sign-in remains as a backup option. It uses PKCE, which is compatible
       with HashRouter, and also accepts the emailed one-time code; that requires
       `{{ .Token }}` in the email template.
-21. **Realtime** for public clients goes through a non-sensitive `public_updates` table.
-    Realtime cannot stream changes from views, and the raw tables are not readable by anon.
+21. **Public updates by polling a change feed (changed from Realtime, for scale).** With
+    about 12,000 potential public viewers, one Realtime connection per open page would pass
+    the plan's connection limit, and "reload everything after every result" would cause
+    request spikes. Public pages instead check the non-sensitive `public_updates` table every
+    ~30 s (spread randomly per phone, paused while hidden) and reload only the sport, Up next
+    or standings that changed, with a slow ~10-minute full reload as a safety net. Scores
+    therefore reach the public within about 30 seconds. Signed-in staff keep Realtime, and a
+    live update on a staff phone reloads only event-day data (matches, results, placements),
+    not reference lists.
 22. **Units are a managed list** (Settings → Units, operations admins only). Teams choose
     their unit from it, so spelling variations can't split a unit's points. Units are not
     seeded; admins enter the real list.

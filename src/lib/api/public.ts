@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../supabase';
-import { one, rows } from './query';
+import { rows } from './query';
 import type {
   LeaderboardRow,
   PublicEvent,
@@ -10,8 +10,13 @@ import type {
   PublicPoolStanding,
 } from '../types';
 
-// Public pages read ONLY the public_* views. Polling is a fallback for Realtime.
-const opts = { refetchInterval: 60_000, staleTime: 15_000 };
+// Public pages read ONLY the public_* views. They are refreshed by usePublicSync (which
+// checks the change feed every ~30 s and reloads only what changed), so these queries do not
+// poll on their own; a slow, randomly spread full reload is only a safety net.
+const opts = {
+  staleTime: 5 * 60_000,
+  refetchInterval: () => Math.round(10 * 60_000 * (0.8 + Math.random() * 0.4)),
+};
 
 export function usePublicEvents() {
   return useQuery({
@@ -50,17 +55,6 @@ export function usePublicLeaderboard() {
     queryFn: () =>
       rows<LeaderboardRow>(
         supabase.from('public_overall_leaderboard').select('*').order('rank').order('unit'),
-      ),
-    ...opts,
-  });
-}
-
-export function usePublicLastUpdate() {
-  return useQuery({
-    queryKey: ['public', 'last-update'],
-    queryFn: () =>
-      one<{ last_updated_at: string | null }>(
-        supabase.from('public_last_update').select('*').maybeSingle(),
       ),
     ...opts,
   });
