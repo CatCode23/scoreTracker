@@ -152,3 +152,9 @@ These assumptions were made where the specification left room for interpretation
     every team shares ("1-23 IN Basketball" shows as "1-23 IN"). Tapping a game opens its
     details. A **Bracket / List** switch (remembered on the device) keeps the card list; pools
     and single results entries always use the list.
+38. **Undo result.** Operations admins and sport managers can take back an Official result
+    (Matches → finished match → **Undo result**, reason required). The result is voided and
+    kept in the audit log, the match reopens for entry, placements it filled in are removed,
+    and the teams it moved on are taken back out of the next matches. If a moved team has
+    already played (or is playing) in its next match, undo is refused and names that match,
+    so results further down the bracket are never undone silently: undo that one first.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, MoreHorizontal, Pencil } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, MoreHorizontal, Pencil, Undo2 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { useLookups } from '../../lib/api/lookups';
 import {
@@ -43,6 +43,7 @@ import {
   PageHeader,
   Select,
   Tabs,
+  TextArea,
   cx,
 } from '../../components/ui';
 import { Empty, ErrorState, Loading, OFFLINE_CONTINGENCY } from '../../components/states';
@@ -295,6 +296,9 @@ function MatchDetail({
   const names = useOperatorNames();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+  const [undoReason, setUndoReason] = useState('');
+  const [undoError, setUndoError] = useState<string | null>(null);
   const [showMore, setShowMore] = useState(false);
   const [advance, setAdvance] = useState<AdvanceTarget | null>(null);
 
@@ -380,6 +384,21 @@ function MatchDetail({
     await reportAdvance(p.winner_participant_id, p.loser_participant_id);
   });
 
+  // Undo: void the Official result and take the teams it moved on back out (database RPC).
+  const undo = useOpsMutation(async (reason: string) => {
+    const res = await db.rpc<{
+      removed: { match_code: string; slot: string; participant_id: string }[];
+    }>('undo_match_result', { p_match_id: match.id, p_reason: reason });
+    const removed = res?.removed ?? [];
+    setNotes([
+      { tone: 'success', text: `Result undone. ${match.match_code} is ready to be entered again.` },
+      ...removed.map((r) => ({
+        tone: 'success' as const,
+        text: `${L.team(r.participant_id)} was taken back out of ${r.match_code} (slot ${r.slot}).`,
+      })),
+    ]);
+  });
+
   const validate = useOpsMutation(
     ({ id, action, reason }: { id: string; action: ValidationAction; reason: string | null }) =>
       db.update('match_results', id, { status: action, status_reason: reason }),
@@ -453,10 +472,72 @@ function MatchDetail({
                 `Loser goes to ${codeOf(match.next_loser_match_id)}${match.next_loser_slot ? ` (${match.next_loser_slot})` : ''}`}
             </p>
           )}
-          {canManage && (
-            <Button variant="secondary" className="mt-3" onClick={() => setEditing(true)}>
-              <Pencil className="h-4 w-4" aria-hidden /> Edit result
-            </Button>
+          {canManage && !undoing && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                <Pencil className="h-4 w-4" aria-hidden /> Edit result
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setUndoReason('');
+                  setUndoError(null);
+                  setUndoing(true);
+                }}
+              >
+                <Undo2 className="h-4 w-4" aria-hidden /> Undo result
+              </Button>
+            </div>
+          )}
+          {canManage && undoing && (
+            <div className="mt-4 space-y-3 rounded-lg border-2 border-red-700 p-3">
+              <p className="font-bold">Undo this result?</p>
+              <p className="text-sm text-slate-700">
+                The result is removed from the public site and {match.match_code} opens to be
+                entered again. The old result and your reason stay in the audit log.
+              </p>
+              {downstream.length > 0 && (
+                <Notice tone="warn" title="These teams will be taken back out">
+                  {downstream.map((d) => (
+                    <span key={d.id} className="block">
+                      {L.team(d.participant_id)} from {codeOf(d.match_id)} (slot {d.slot})
+                    </span>
+                  ))}
+                </Notice>
+              )}
+              <Field label="Reason (required)" htmlFor="undo-reason" error={undoError ?? undefined}>
+                <TextArea
+                  id="undo-reason"
+                  rows={2}
+                  value={undoReason}
+                  onChange={(e) => setUndoReason(e.target.value)}
+                  placeholder='For example "entered on the wrong game"'
+                />
+              </Field>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="danger"
+                  disabled={undo.isPending}
+                  onClick={async () => {
+                    if (undoReason.trim().length < 3) {
+                      setUndoError('Give a short reason (at least 3 characters).');
+                      return;
+                    }
+                    try {
+                      await undo.mutateAsync(undoReason.trim());
+                      setUndoing(false);
+                    } catch (e) {
+                      setUndoError(friendlyError(e));
+                    }
+                  }}
+                >
+                  <Undo2 className="h-4 w-4" aria-hidden /> Undo result
+                </Button>
+                <Button variant="ghost" onClick={() => setUndoing(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
           )}
         </Card>
       ) : official && editing ? (
