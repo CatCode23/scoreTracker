@@ -116,7 +116,7 @@ function TeamForm({
       <Field label="Team name" htmlFor="team_name" error={e.team_name?.message}>
         <Input id="team_name" {...register('team_name')} placeholder="e.g. 1-2 SBCT Soccer" />
       </Field>
-      <Field label="Unit" htmlFor="unit" error={e.unit?.message} hint="Points go to this unit">
+      <Field label="Unit" htmlFor="unit" error={e.unit?.message}>
         <Select id="unit" {...register('unit')}>
           <option value="">Choose a unit…</option>
           {units.map((u) => (
@@ -410,7 +410,7 @@ export function Teams() {
     <div className="space-y-4">
       <PageHeader
         title="Teams"
-        subtitle="Each team belongs to a unit and plays in one or more events. Placements earn points for the unit. Pick an event to set seeds and check-in."
+        subtitle="Each team belongs to a unit and plays in one or more events. Pick an event to set seeds and check-in."
         actions={
           <Button onClick={() => setEditing('new')} disabled={unitNames.length === 0}>
             <Plus className="h-5 w-5" aria-hidden /> New team
