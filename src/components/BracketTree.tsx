@@ -25,7 +25,16 @@ function shortDate(d: string | null): string {
 const shortCode = (c: string) => c.replace(/^[A-Z0-9]+-/, '');
 
 const shortArea = (a: string | null) =>
-  (a ?? '').replace(/^Court\s+/i, 'Ct ').replace(/^Screen\s+/i, 'Scr ');
+  (a ?? '')
+    .replace(/^Court\s+/i, 'Ct ')
+    .replace(/^Field\s+/i, 'Fld ')
+    .replace(/^Screen\s+/i, 'Scr ');
+
+/** The final's heading: "Championship" for a final, else its own round ("5th Place"). */
+const finalLabel = (m: PublicMatch) =>
+  !m.round_name || /^(final|championship)$/i.test(m.round_name.trim())
+    ? 'Championship'
+    : m.round_name;
 
 const STATUS_CHIP: Partial<Record<PublicMatch['public_status'], { label: string; cls: string }>> = {
   official: { label: 'FINAL', cls: 'bg-field text-white' },
@@ -181,7 +190,7 @@ export function BracketTree({
                     style={{ left: pm.x, top: pm.y - (wide ? 18 : 15), width: z.boxW }}
                     aria-hidden
                   >
-                    {pm.role === 'final' ? '★ Championship' : '3rd Place'}
+                    {pm.role === 'final' ? `★ ${finalLabel(m)}` : (m.round_name ?? '3rd Place')}
                   </div>
                 )}
                 <button

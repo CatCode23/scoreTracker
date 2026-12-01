@@ -124,6 +124,43 @@ describe('BracketBoard bracket view', () => {
     expect(screen.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('labels a consolation flight by its own rounds, not "Championship"', () => {
+    const c = (
+      code: string,
+      round: string,
+      order: number,
+      next: string | null,
+      slot: string | null,
+      extra: Partial<PublicMatch> = {},
+    ) =>
+      m(code, round, order, next, slot, {
+        stage_id: 's2',
+        stage_name: 'Consolation',
+        stage_type: 'consolation',
+        ...extra,
+      });
+    const toSeventh = { next_loser_match_id: 'L7', next_loser_match_code: 'BSK-L7' };
+    render(
+      <BracketBoard
+        matches={[
+          c('L1', 'Consolation Round 1', 1, 'L5', 'A'),
+          c('L2', 'Consolation Round 1', 1, 'L5', 'B'),
+          c('L3', 'Consolation Round 1', 1, 'L6', 'A'),
+          c('L4', 'Consolation Round 1', 1, 'L6', 'B'),
+          c('L5', 'Consolation Semifinal', 2, 'L8', 'A', { ...toSeventh, next_loser_slot: 'A' }),
+          c('L6', 'Consolation Semifinal', 2, 'L8', 'B', { ...toSeventh, next_loser_slot: 'B' }),
+          c('L7', '7th Place', 3, null, null),
+          c('L8', '5th Place', 3, null, null),
+        ]}
+        participants={[]}
+      />,
+    );
+    const bracket = screen.getByRole('group', { name: 'Bracket' });
+    expect(within(bracket).getByText('★ 5th Place')).toBeInTheDocument();
+    expect(within(bracket).getByText('7th Place')).toBeInTheDocument();
+    expect(within(bracket).queryByText(/Championship/)).not.toBeInTheDocument();
+  });
+
   it('keeps pools as a list with no switch', () => {
     const pool = [
       m('A1', 'Pool A', 1, null, null, { stage_type: 'pool', stage_name: 'Pool Play' }),
