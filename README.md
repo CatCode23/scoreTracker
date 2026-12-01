@@ -77,8 +77,11 @@ How it works:
   Triggers check that the winner is in the match and that values aren't negative. An
   Official result is changed only through **Edit result**, which keeps the old version
   and the reason in `audit_log`. Every change also bumps `public_updates`.
-- Public clients subscribe to `public_updates` through Realtime and refetch when an
-  official change lands. They fall back to polling every 60 seconds.
+- Public pages do **not** hold Realtime connections, so the site scales to thousands of
+  viewers. Each open page checks the small `public_updates` feed every ~30 seconds
+  (randomly spread per phone, paused while the screen is off) and reloads only what changed:
+  that sport, Up next, or the standings. A full reload happens only every ~10 minutes as a
+  safety net. Signed-in staff keep instant Realtime updates.
 
 ## Repository layout
 
@@ -273,9 +276,25 @@ set a new password.
 ### 6. Realtime
 
 The migration adds `public_updates`, `matches`, `match_results` and `corrections` to the
-`supabase_realtime` publication. Check this under *Database → Publications*. Realtime
-applies RLS, so anonymous clients receive only the `public_updates` feed, which contains
-no sensitive data.
+`supabase_realtime` publication. Check this under *Database → Publications*. Only
+signed-in staff use Realtime (with RLS applied); public pages read the `public_updates`
+feed by polling, which contains no sensitive data.
+
+### 7. Event-day capacity (thousands of public viewers)
+
+1. Upgrade to the **Pro** plan for the event month, and raise the database size (compute)
+   a day or two before the event; lower it again afterwards. Set a spending cap.
+2. Raise *Authentication → Rate Limits → sign-ins* if many staff will sign in on the same
+   Wi-Fi, or have staff sign in the day before (they stay signed in).
+3. Load-test a day or two before, with the bigger database on. The script only reads data:
+
+   ```bash
+   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=<anon key> VIEWERS=200 DURATION_SEC=120 node scripts/loadtest-public.mjs
+   ```
+
+   Then repeat with `VIEWERS=1000` and `VIEWERS=2000` (and `DURATION_SEC=300`), watching the
+   Supabase dashboard (*Reports*: API requests, database CPU). It prints errors, request
+   times and data transferred. Healthy means no errors and 95% of requests under 1 second.
 
 ## GitHub Pages deployment
 

@@ -19,7 +19,11 @@ export function SyncButton({
       variant="secondary"
       className={cx('border-2 border-brand', className)}
       onClick={async () => {
-        await qc.invalidateQueries(scope === 'all' ? undefined : { queryKey: [scope] });
+        await Promise.all([
+          qc.invalidateQueries(scope === 'all' ? undefined : { queryKey: [scope] }),
+          // Public pages: also check the change feed now, so "Last official update" is current.
+          scope === 'public' ? qc.invalidateQueries({ queryKey: ['public-sync'] }) : null,
+        ]);
         setLast(new Date());
       }}
       aria-label="Sync and refresh data"
