@@ -71,6 +71,7 @@ erDiagram
 
 ```
 (admin / sport manager / venue lead) ─────────────► official ─(Edit result)─► void + new official
+                                                      └(Undo result)─► void (match reopens)
 draft ─► submitted ─┬─► official      (Scorer accounts: approval needed)
                     ├─► returned   (reason required)
                     ├─► disputed ──► official | returned | void
@@ -88,6 +89,10 @@ Triggers enforce the following:
 - An Official result cannot be edited in place. `correct_match_result()` (sport manager /
   operations admin) voids it with the reason and inserts the corrected Official result in
   one transaction, optionally swapping the corrected winner/loser into the next matches.
+- `undo_match_result()` (sport manager / operations admin, reason required) voids a match's
+  Official result, removes the teams it moved on from the next matches (they go back to
+  planned when left with fewer than two teams) and clears its placements. Refused while a
+  moved team's next match is in progress or has a result.
 - Match status follows the result: submitted, then official, then back to ready if the
   result is returned or voided.
 - When a result becomes Official, `auto_advance_from()` places the winner/loser into the
@@ -109,6 +114,7 @@ Triggers enforce the following:
 | Approve / return / void Scorer results | – | ✓ (event + venue) | ✓ | ✓ | – |
 | Void Official result | – | – | ✓ | ✓ | – |
 | Edit an Official result | – | – | ✓ | ✓ | – |
+| Undo an Official result | – | – | ✓ | ✓ | – |
 | Stages / pools / matches / advancement | – | – | ✓ (event) | ✓ | – |
 | Create / edit teams, register participants | – | – | ✓ | ✓ | – |
 | Delete teams, manage units, create / delete events | – | – | – | ✓ | – |
