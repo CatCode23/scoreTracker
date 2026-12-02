@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { db, useAllAssignments, useEvents, useOpsMutation, useProfiles } from '../../lib/api/ops';
-import { ROLES, ROLE_LABELS, type Role } from '../../lib/types';
+import { ASSIGNABLE_ROLES, ROLE_LABELS, type Role } from '../../lib/types';
 import { friendlyError } from '../../lib/supabase';
 import { Badge, Button, Card, Input, Notice, PageHeader, Select } from '../../components/ui';
 import { Empty, ErrorState, Loading } from '../../components/states';
@@ -29,13 +29,12 @@ export function Users() {
   );
   const evName = (id: string | null) =>
     id ? (events.data?.find((e) => e.id === id)?.event_name ?? '?') : 'All events';
-  const venues = [...new Set((events.data ?? []).map((e) => e.venue).filter(Boolean))] as string[];
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Users & Assignments"
-        subtitle="Activate staff, set roles, and assign events/venues."
+        subtitle="Activate staff, set roles, and assign events."
       />
       <Notice tone="info" title="Adding a staff member">
         <ol className="mt-1 list-decimal space-y-1 pl-5">
@@ -46,8 +45,8 @@ export function Users() {
             <strong>Auto Confirm User</strong>.
           </li>
           <li>
-            Here: <strong>Activate</strong> them and set their role. Scorers, venue leads and sport
-            managers also need an event assignment.
+            Here: <strong>Activate</strong> them and set their role. Scorers and sport managers also
+            need an event assignment; it covers every venue of that event.
           </li>
           <li>
             Give them their username (e.g. <strong>jsmith</strong>) and password directly. They
@@ -113,7 +112,10 @@ export function Users() {
                         );
                       }}
                     >
-                      {ROLES.map((r) => (
+                      {(ASSIGNABLE_ROLES.includes(p.role)
+                        ? ASSIGNABLE_ROLES
+                        : [...ASSIGNABLE_ROLES, p.role]
+                      ).map((r) => (
                         <option key={r} value={r}>
                           {ROLE_LABELS[r]}
                         </option>
@@ -146,8 +148,8 @@ export function Users() {
                           className="flex items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1 text-sm"
                         >
                           <span>
-                            <strong>{ROLE_LABELS[a.assignment_role]}</strong> · {evName(a.event_id)}{' '}
-                            · {a.venue ?? 'All venues'}
+                            <strong>{ROLE_LABELS[a.assignment_role]}</strong> · {evName(a.event_id)}
+                            {a.venue && ` · ${a.venue} only`}
                           </span>
                           <Button
                             variant="ghost"
@@ -169,7 +171,7 @@ export function Users() {
                       ))}
                     </ul>
                     <form
-                      className="mt-2 grid gap-2 sm:grid-cols-4"
+                      className="mt-2 grid gap-2 sm:grid-cols-3"
                       onSubmit={(e) => {
                         e.preventDefault();
                         const fd = new FormData(e.currentTarget);
@@ -177,13 +179,13 @@ export function Users() {
                           profile_id: p.id,
                           assignment_role: fd.get('role'),
                           event_id: fd.get('event') || null,
-                          venue: String(fd.get('venue') ?? '').trim() || null,
+                          venue: null, // assignments cover every venue of the event
                         });
                         e.currentTarget.reset();
                       }}
                     >
                       <Select name="role" aria-label="Assignment role" defaultValue="scorer">
-                        {ROLES.map((r) => (
+                        {ASSIGNABLE_ROLES.map((r) => (
                           <option key={r} value={r}>
                             {ROLE_LABELS[r]}
                           </option>
@@ -197,12 +199,6 @@ export function Users() {
                           </option>
                         ))}
                       </Select>
-                      <Input
-                        name="venue"
-                        aria-label="Venue (blank = all)"
-                        placeholder="Venue (blank = all)"
-                        list="venue-list"
-                      />
                       <Button type="submit" variant="secondary">
                         Add assignment
                       </Button>
@@ -214,11 +210,6 @@ export function Users() {
           })}
         </ul>
       )}
-      <datalist id="venue-list">
-        {venues.map((v) => (
-          <option key={v} value={v} />
-        ))}
-      </datalist>
       {confirm.dialog}
     </div>
   );

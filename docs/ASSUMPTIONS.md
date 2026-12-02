@@ -158,3 +158,8 @@ These assumptions were made where the specification left room for interpretation
     and the teams it moved on are taken back out of the next matches. If a moved team has
     already played (or is playing) in its next match, undo is refused and names that match,
     so results further down the bracket are never undone silently: undo that one first.
+40. **No venue leads; assignments are event-wide.** Sport managers do the venue lead's job for
+    their whole event, so the Users page offers only Scorer, Sport Manager, Operations Admin and
+    Read Only, and no longer asks for a venue: a scorer can score any match of their event,
+    wherever it is played. The database still supports venue leads and venue-limited
+    assignments (shown as "<venue> only"), so nothing existing breaks.

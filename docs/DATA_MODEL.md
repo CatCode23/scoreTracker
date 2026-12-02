@@ -123,6 +123,11 @@ Triggers enforce the following:
 | Events, settings, matrix, users, assignments | – | – | – | ✓ | – |
 | Audit log | – | – | – | ✓ | – |
 
+The app no longer offers the **venue lead** role when activating staff or adding assignments
+(sport managers do that job for their whole event), and new assignments cover every venue of
+their event. The database still supports venue leads and venue-limited assignments, so any
+existing ones keep working.
+
 These rules are enforced by RLS policies, built on these helpers:
 
 - `is_ops_admin()`
