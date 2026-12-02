@@ -31,6 +31,10 @@ export function Placements() {
   const [place, setPlace] = useState('');
   const [pid, setPid] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [bonusPid, setBonusPid] = useState('');
+  const [bonusPoints, setBonusPoints] = useState('');
+  const [bonusReason, setBonusReason] = useState('');
+  const [bonusErr, setBonusErr] = useState<string | null>(null);
 
   const save = useOpsMutation(() =>
     db.insert('event_placements', {
@@ -50,6 +54,17 @@ export function Placements() {
   const penalty = useOpsMutation(
     ({ participantId, reason }: { participantId: string; reason: string }) =>
       db.rpc('apply_no_show_penalty', { p_participant_id: participantId, p_reason: reason }),
+  );
+  // Extra points: an "administrative" point adjustment, added to the unit's total.
+  const bonus = useOpsMutation((v: { participantId: string; points: number; reason: string }) =>
+    db.insert('point_adjustments', {
+      event_id: eventId,
+      participant_id: v.participantId,
+      adjustment_type: 'administrative',
+      points: v.points,
+      reason: v.reason,
+      applied_by: auth.profile?.id,
+    }),
   );
   const toggleAdj = useOpsMutation(({ id, active }: { id: string; active: boolean }) =>
     db.update('point_adjustments', id, { active }),
@@ -280,6 +295,118 @@ export function Placements() {
             )}
           </Card>
 
+          {(admin ||
+            (adjustments.data ?? []).some((a) => a.adjustment_type === 'administrative')) && (
+            <Card title="Extra points">
+              <p className="text-sm text-slate-700">
+                Points given on top of a team&apos;s placement points (for example a bonus awarded
+                for this event). They count toward the team&apos;s unit in the Commander&apos;s Cup
+                straight away. Use a minus sign to take points away.
+              </p>
+              {(adjustments.data ?? []).some((a) => a.adjustment_type === 'administrative') && (
+                <ul className="mt-3 space-y-2">
+                  {(adjustments.data ?? [])
+                    .filter((a) => a.adjustment_type === 'administrative')
+                    .map((a) => (
+                      <li
+                        key={a.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 p-2"
+                      >
+                        <span>
+                          <span className="block font-semibold">
+                            {team(a.participant_id)}: {Number(a.points) > 0 ? '+' : ''}
+                            {Number(a.points)} pts {!a.active && '(inactive, not counted)'}
+                          </span>
+                          <span className="text-sm text-slate-700">
+                            {a.reason} · {formatDateTime(a.applied_at)}
+                          </span>
+                        </span>
+                        {admin && (
+                          <Button
+                            variant="ghost"
+                            onClick={() => toggleAdj.mutate({ id: a.id, active: !a.active })}
+                          >
+                            {a.active ? 'Deactivate' : 'Reactivate'}
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                </ul>
+              )}
+              {admin && (
+                <form
+                  className="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr] [&>*]:min-w-0"
+                  aria-label="Add extra points"
+                  onSubmit={async (ev) => {
+                    ev.preventDefault();
+                    const pts = Number(bonusPoints);
+                    if (!bonusPid) return setBonusErr('Choose a team.');
+                    if (!bonusPoints.trim() || !Number.isFinite(pts) || pts === 0)
+                      return setBonusErr('Enter the number of points (for example 2, or -1).');
+                    if (bonusReason.trim().length < 3)
+                      return setBonusErr('Give a short reason (at least 3 characters).');
+                    setBonusErr(null);
+                    try {
+                      await bonus.mutateAsync({
+                        participantId: bonusPid,
+                        points: pts,
+                        reason: bonusReason.trim(),
+                      });
+                      setBonusPid('');
+                      setBonusPoints('');
+                      setBonusReason('');
+                    } catch (x) {
+                      setBonusErr(friendlyError(x));
+                    }
+                  }}
+                >
+                  <Field label="Team" htmlFor="bonus-team">
+                    <Select
+                      id="bonus-team"
+                      value={bonusPid}
+                      onChange={(e) => setBonusPid(e.target.value)}
+                    >
+                      <option value="">Choose a team…</option>
+                      {(participants.data ?? []).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.teams?.team_name} ({p.teams?.unit})
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="Points" htmlFor="bonus-points">
+                    <Input
+                      id="bonus-points"
+                      inputMode="decimal"
+                      value={bonusPoints}
+                      onChange={(e) => setBonusPoints(e.target.value)}
+                      placeholder="e.g. 2"
+                    />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field
+                      label="Reason (required)"
+                      htmlFor="bonus-reason"
+                      error={bonusErr ?? undefined}
+                    >
+                      <Input
+                        id="bonus-reason"
+                        value={bonusReason}
+                        onChange={(e) => setBonusReason(e.target.value)}
+                        placeholder='e.g. "Spirit award"'
+                      />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Button type="submit" disabled={bonus.isPending}>
+                      Add points
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </Card>
+          )}
+
           <Card title="No-show / failure-to-field penalty">
             <p className="text-sm text-slate-700">
               Current setting:{' '}
@@ -288,31 +415,34 @@ export function Placements() {
               </strong>
               . Penalties are never automatic; each requires confirmation and a reason.
             </p>
-            {(adjustments.data ?? []).length > 0 && (
+            {(adjustments.data ?? []).some((a) => a.adjustment_type === 'no_show_penalty') && (
               <ul className="mt-3 space-y-2">
-                {(adjustments.data ?? []).map((a) => (
-                  <li
-                    key={a.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 p-2"
-                  >
-                    <span>
-                      <span className="block font-semibold">
-                        {team(a.participant_id)}: {Number(a.points)} pts {!a.active && '(inactive)'}
+                {(adjustments.data ?? [])
+                  .filter((a) => a.adjustment_type === 'no_show_penalty')
+                  .map((a) => (
+                    <li
+                      key={a.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 p-2"
+                    >
+                      <span>
+                        <span className="block font-semibold">
+                          {team(a.participant_id)}: {Number(a.points)} pts{' '}
+                          {!a.active && '(inactive)'}
+                        </span>
+                        <span className="text-sm text-slate-700">
+                          {a.reason} · {formatDateTime(a.applied_at)}
+                        </span>
                       </span>
-                      <span className="text-sm text-slate-700">
-                        {a.reason} · {formatDateTime(a.applied_at)}
-                      </span>
-                    </span>
-                    {canEdit && (
-                      <Button
-                        variant="ghost"
-                        onClick={() => toggleAdj.mutate({ id: a.id, active: !a.active })}
-                      >
-                        {a.active ? 'Deactivate' : 'Reactivate'}
-                      </Button>
-                    )}
-                  </li>
-                ))}
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => toggleAdj.mutate({ id: a.id, active: !a.active })}
+                        >
+                          {a.active ? 'Deactivate' : 'Reactivate'}
+                        </Button>
+                      )}
+                    </li>
+                  ))}
               </ul>
             )}
             {canEdit && penaltySetting?.enabled && (
