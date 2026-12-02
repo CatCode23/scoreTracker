@@ -66,6 +66,7 @@ export function Placements() {
       applied_by: auth.profile?.id,
     }),
   );
+  const removeBonus = useOpsMutation((id: string) => db.remove('point_adjustments', id));
   const toggleAdj = useOpsMutation(({ id, active }: { id: string; active: boolean }) =>
     db.update('point_adjustments', id, { active }),
   );
@@ -301,7 +302,8 @@ export function Placements() {
               <p className="text-sm text-slate-700">
                 Points given on top of a team&apos;s placement points (for example a bonus awarded
                 for this event). They count toward the team&apos;s unit in the Commander&apos;s Cup
-                straight away. Use a minus sign to take points away.
+                straight away. Use a minus sign to take points away. Remove an entry to take it out
+                of the count; the audit log keeps a record.
               </p>
               {(adjustments.data ?? []).some((a) => a.adjustment_type === 'administrative') && (
                 <ul className="mt-3 space-y-2">
@@ -324,9 +326,20 @@ export function Placements() {
                         {admin && (
                           <Button
                             variant="ghost"
-                            onClick={() => toggleAdj.mutate({ id: a.id, active: !a.active })}
+                            className="text-red-700"
+                            onClick={() =>
+                              confirm.ask(
+                                {
+                                  title: `Remove ${Number(a.points) > 0 ? '+' : ''}${Number(a.points)} points for ${team(a.participant_id)}?`,
+                                  body: "They stop counting toward the Commander's Cup straight away. The audit log keeps a record.",
+                                  danger: true,
+                                  confirmLabel: 'Remove',
+                                },
+                                () => removeBonus.mutateAsync(a.id).then(() => undefined),
+                              )
+                            }
                           >
-                            {a.active ? 'Deactivate' : 'Reactivate'}
+                            Remove
                           </Button>
                         )}
                       </li>
