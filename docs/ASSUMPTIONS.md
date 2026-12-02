@@ -158,3 +158,8 @@ These assumptions were made where the specification left room for interpretation
     and the teams it moved on are taken back out of the next matches. If a moved team has
     already played (or is playing) in its next match, undo is refused and names that match,
     so results further down the bracket are never undone silently: undo that one first.
+39. **Extra points.** Operations admins can give a team extra points on top of its placement
+    points (Placements → event → **Extra points**: team, points, reason). They are stored as
+    "administrative" point adjustments, count toward the unit's Commander's Cup total at once
+    (shown as "adjustments +N"), can be negative to take points away, and can be deactivated
+    or reactivated. The no-show penalty card lists only penalties.
