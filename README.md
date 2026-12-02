@@ -158,7 +158,7 @@ project set up with files `…0001`–`…0004` needs `…0005_explicit_grants.s
 `…0006_units_and_deletes.sql`, `…0007_fix_cascade_checks.sql`,
 `…0008_direct_results_and_edits.sql`, `…0009_auto_advance.sql`,
 `…0010_auto_placements.sql`, `…0011_auto_slot.sql`, `…0012_dodgeball_only.sql` and
-`…0013_undo_result.sql`, in that order.
+`…0013_undo_result.sql` and `…0014_realtime_staff_only.sql`, in that order.
 
 ### Sample data (optional, for trying the app)
 
@@ -275,10 +275,10 @@ set a new password.
 
 ### 6. Realtime
 
-The migration adds `public_updates`, `matches`, `match_results` and `corrections` to the
-`supabase_realtime` publication. Check this under *Database → Publications*. Only
-signed-in staff use Realtime (with RLS applied); public pages read the `public_updates`
-feed by polling, which contains no sensitive data.
+The migrations put `matches`, `match_results` and `corrections` in the `supabase_realtime`
+publication (check under *Database → Publications*). Only signed-in staff use Realtime
+(with RLS applied). Public pages read the `public_updates` feed by polling, so migration 14
+takes `public_updates` out of the publication to save Realtime work.
 
 ### 7. Event-day capacity (thousands of public viewers)
 
