@@ -65,3 +65,31 @@ update public.point_adjustments set active = false
 where event_id = 'c0000000-0000-0000-0000-000000000001' and points = 2;
 reset role;
 select pg_temp.ok(pg_temp.board('Bonus Unit') = -1, 'deactivated extra points stop counting');
+
+-- Removing extra points: operations admins only; the total drops and the audit log keeps it
+reset role;
+insert into public.user_assignments (profile_id, event_id, venue, assignment_role)
+values ('00000000-0000-0000-0000-00000000000d', 'c0000000-0000-0000-0000-000000000001', null, 'sport_manager');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(pg_temp.try_add('00000000-0000-0000-0000-00000000000a', 4) = '', 'admin adds +4');
+reset role;
+select pg_temp.ok(pg_temp.board('Bonus Unit') = 3, 'total is -1 +4 = 3');
+create or replace function pg_temp.try_remove(p_points numeric) returns int language plpgsql as $$
+declare n int;
+begin
+  delete from public.point_adjustments
+  where event_id = 'c0000000-0000-0000-0000-000000000001' and points = p_points;
+  get diagnostics n = row_count;
+  return n;
+end; $$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok(pg_temp.try_remove(4) = 0, 'scorer cannot remove extra points');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+select pg_temp.ok(pg_temp.try_remove(4) = 0, 'sport manager cannot remove extra points');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(pg_temp.try_remove(4) = 1, 'operations admin removes them');
+reset role;
+select pg_temp.ok(pg_temp.board('Bonus Unit') = -1, 'removed points no longer count');
+select pg_temp.ok(exists (select 1 from public.audit_log where table_name = 'point_adjustments' and action = 'delete' and (old_data ->> 'points')::numeric = 4),
+  'audit log records the removal');

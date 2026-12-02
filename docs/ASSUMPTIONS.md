@@ -161,8 +161,9 @@ These assumptions were made where the specification left room for interpretation
 39. **Extra points.** Operations admins can give a team extra points on top of its placement
     points (Placements → event → **Extra points**: team, points, reason). They are stored as
     "administrative" point adjustments, count toward the unit's Commander's Cup total at once
-    (shown as "adjustments +N"), can be negative to take points away, and can be deactivated
-    or reactivated. The no-show penalty card lists only penalties.
+    (shown as "adjustments +N") and can be negative to take points away. To take extra points
+    out of the count, an operations admin **removes** the entry (after a confirmation); the
+    audit log keeps the removed entry. The no-show penalty card lists only penalties.
 40. **No venue leads; assignments are event-wide.** Sport managers do the venue lead's job for
     their whole event, so the Users page offers only Scorer, Sport Manager, Operations Admin and
     Read Only, and no longer asks for a venue: a scorer can score any match of their event,
