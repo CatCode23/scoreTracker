@@ -112,7 +112,7 @@ the user in Supabase and set a new one.
 Guidance by role:
 
 - **Scorer:** event + venue.
-- **Venue lead:** event + venue. Results they enter are Official; they can approve Scorer results at that venue.
+- **Venue lead:** no longer offered when assigning staff (sport managers cover it for their event). Existing venue-lead assignments still work.
 - **Sport manager:** event, all venues. Manages setup, results (including Edit result),
   advancement and placements.
 - **Read only:** set it as the primary role for a view of everything, or as an event

@@ -163,3 +163,8 @@ These assumptions were made where the specification left room for interpretation
     "administrative" point adjustments, count toward the unit's Commander's Cup total at once
     (shown as "adjustments +N"), can be negative to take points away, and can be deactivated
     or reactivated. The no-show penalty card lists only penalties.
+40. **No venue leads; assignments are event-wide.** Sport managers do the venue lead's job for
+    their whole event, so the Users page offers only Scorer, Sport Manager, Operations Admin and
+    Read Only, and no longer asks for a venue: a scorer can score any match of their event,
+    wherever it is played. The database still supports venue leads and venue-limited
+    assignments (shown as "<venue> only"), so nothing existing breaks.

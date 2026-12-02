@@ -9,6 +9,18 @@ export const ROLES: Role[] = [
   'operations_admin',
   'read_only',
 ];
+/**
+ * Roles offered when activating staff and adding assignments. Venue lead is no longer
+ * offered (sport managers cover that job for their event); the database still supports it,
+ * so any existing venue lead keeps working.
+ */
+export const ASSIGNABLE_ROLES: Role[] = [
+  'scorer',
+  'sport_manager',
+  'operations_admin',
+  'read_only',
+];
+
 export const ROLE_LABELS: Record<Role, string> = {
   scorer: 'Scorer',
   venue_lead: 'Venue Lead',

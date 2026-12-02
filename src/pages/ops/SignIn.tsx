@@ -88,7 +88,7 @@ export function SignIn() {
     <div className="mx-auto max-w-md space-y-4">
       <PageHeader
         title="Staff sign in"
-        subtitle="Scorers, venue leads, sport managers and operations staff only."
+        subtitle="Scorers, sport managers and operations staff only."
       />
       {!isConfigured && <NotConfigured />}
       <Notice tone="info">
