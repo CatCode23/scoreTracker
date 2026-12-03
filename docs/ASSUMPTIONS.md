@@ -175,3 +175,12 @@ These assumptions were made where the specification left room for interpretation
     (`src/lib/unitIcons.ts`, which also accepts old spellings such as "1163rd SB" and "HHBN");
     a unit without a crest shows just its name. Bracket winners are shown by the green
     highlight alone (no check mark), so names and crests line up.
+42. **Brackets fill from pool standings.** A bracket slot can be linked to the pool standings
+    ("Pool A winner", "Pool A #2", or "#5 seed" across all pools of a stage) instead of a team.
+    Standings recompute whenever a pool game's result becomes Official, is voided or is undone,
+    so sport managers only enter and approve scores. A linked slot fills once its pool (for
+    seeds: every pool) has all games Official and exactly one team holds that place; ties are
+    left empty for a manager. Seeds across pools go by pool finish first (all pool winners,
+    then all runners-up...), then standing points (W 2, T 1), point differential and points
+    for. A match that has started is never changed. In Match Setup a manager can set a linked
+    slot's team by hand (it then stays) and "Use pool result" hands it back.

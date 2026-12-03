@@ -123,7 +123,7 @@ export function PublicHome() {
                   const teams = upNext
                     .data!.participants.filter((p) => p.match_id === m.id)
                     .sort((a, b) => a.slot.localeCompare(b.slot, undefined, { numeric: true }))
-                    .map((p) => p.team_name ?? 'TBD');
+                    .map((p) => p.team_name ?? p.source_label ?? 'TBD');
                   return (
                     <li key={m.id} className="flex items-start gap-3 py-2">
                       <CalendarClock className="mt-1 h-5 w-5 shrink-0 text-brand" aria-hidden />

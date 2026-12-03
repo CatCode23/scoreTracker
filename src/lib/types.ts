@@ -228,6 +228,13 @@ export interface MatchParticipant {
   slot: string;
   source_type: SourceType | null;
   source_match_id: string | null;
+  /** Linked to pool standings: the team ranked `source_rank` in this pool... */
+  source_pool_id?: string | null;
+  /** ...or seeded `source_rank` across all pools of this stage. */
+  source_stage_id?: string | null;
+  source_rank?: number | null;
+  /** Filled automatically from the pool standings (false once set by hand). */
+  auto_fill?: boolean;
   score: number | null;
   time_seconds: number | null;
   penalty_seconds: number;
@@ -411,6 +418,8 @@ export interface PublicMatchParticipant {
   advanced: boolean;
   eliminated: boolean;
   is_winner: boolean | null;
+  /** Where an empty slot's team comes from, e.g. "Pool A winner" or "#3 seed". */
+  source_label?: string | null;
 }
 export interface PublicPoolStanding {
   id: string;

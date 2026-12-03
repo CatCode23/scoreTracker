@@ -71,9 +71,10 @@ export function MatchCard({
                 <span className="truncate">
                   {p.team_name ?? (
                     <span className="italic text-slate-600">
-                      {p.source_match_code
-                        ? `${humanize(p.source_type)} ${p.source_match_code}`
-                        : 'TBD'}
+                      {p.source_label ??
+                        (p.source_match_code
+                          ? `${humanize(p.source_type)} ${p.source_match_code}`
+                          : 'TBD')}
                     </span>
                   )}
                 </span>

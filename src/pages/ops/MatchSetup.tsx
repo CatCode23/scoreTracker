@@ -13,6 +13,7 @@ import {
   useStages,
 } from '../../lib/api/ops';
 import { canManageEvent } from '../../lib/domain/permissions';
+import { parsePoolLink, poolSourceLabel } from '../../lib/domain/poolSource';
 import { headToHeadWarning, overlappingMatchWarnings } from '../../lib/domain/validation';
 import { formatDate, formatTime, humanize, ordinal } from '../../lib/domain/format';
 import {
@@ -644,6 +645,25 @@ function MatchesTab({ event }: { event: EventRow }) {
   const del = useOpsMutation((args: { table: string; id: string }) =>
     db.remove(args.table, args.id),
   );
+  const setSlotTeam = useOpsMutation((args: { id: string; participant_id: string | null }) =>
+    db.update('match_participants', args.id, { participant_id: args.participant_id }),
+  );
+  const poolResult = useOpsMutation((slotId: string) =>
+    db.rpc('use_pool_result', { p_slot_id: slotId }),
+  );
+  const addPoolSlot = useOpsMutation(async (values: object) => {
+    const { data, error } = await supabase
+      .from('match_participants')
+      .insert(values)
+      .select('id')
+      .single();
+    if (error) throw error;
+    await db.rpc('use_pool_result', { p_slot_id: (data as { id: string }).id });
+  });
+  const poolName = (id: string) => pools.data?.find((p) => p.id === id)?.pool_name;
+  const poolStages = (stages.data ?? []).filter((s) =>
+    (pools.data ?? []).some((p) => p.stage_id === s.id),
+  );
   const confirm = useConfirm();
   const e = useErr();
   const [editing, setEditing] = useState<Match | null>(null);
@@ -908,44 +928,107 @@ function MatchesTab({ event }: { event: EventRow }) {
                   </Notice>
                 )}
                 <ul className="mt-2 space-y-1">
-                  {slots.map((s) => (
-                    <li
-                      key={s.id}
-                      className="flex items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1 text-sm"
-                    >
-                      <span>
-                        <strong>{s.slot}</strong> · {team(s.participant_id)}{' '}
-                        <span className="text-slate-600">({humanize(s.source_type)})</span>
-                      </span>
-                      <Button
-                        variant="ghost"
-                        aria-label={`Remove slot ${s.slot}`}
-                        onClick={() =>
-                          confirm.ask(
-                            {
-                              title: `Remove ${team(s.participant_id)} from ${m.match_code}?`,
-                              danger: true,
-                              confirmLabel: 'Remove',
-                            },
-                            () => del.mutateAsync({ table: 'match_participants', id: s.id }),
-                          )
-                        }
+                  {slots.map((s) => {
+                    const from = poolSourceLabel(s, poolName);
+                    const started = !['planned', 'ready', 'delayed'].includes(m.status);
+                    return (
+                      <li
+                        key={s.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1 text-sm"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                      </Button>
-                    </li>
-                  ))}
+                        <span>
+                          <strong>{s.slot}</strong> · {team(s.participant_id)}{' '}
+                          {from ? (
+                            <span className="text-slate-600">
+                              (from {from} · {s.auto_fill ? 'automatic' : 'set by hand'})
+                            </span>
+                          ) : (
+                            <span className="text-slate-600">({humanize(s.source_type)})</span>
+                          )}
+                        </span>
+                        {from && !started && (
+                          <span className="flex flex-wrap items-center gap-1">
+                            <Select
+                              aria-label={`Set team for slot ${s.slot} by hand`}
+                              className="w-44"
+                              value=""
+                              onChange={(ev) => {
+                                const pid = ev.target.value;
+                                if (pid)
+                                  void e.wrap(() =>
+                                    setSlotTeam.mutateAsync({ id: s.id, participant_id: pid }),
+                                  )();
+                              }}
+                            >
+                              <option value="">Set team by hand…</option>
+                              {(participants.data ?? [])
+                                .filter((p) => p.active && !inMatch.has(p.id))
+                                .map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.teams?.team_name}
+                                  </option>
+                                ))}
+                            </Select>
+                            {!s.auto_fill && (
+                              <Button
+                                variant="ghost"
+                                onClick={() => e.wrap(() => poolResult.mutateAsync(s.id))()}
+                              >
+                                Use pool result
+                              </Button>
+                            )}
+                          </span>
+                        )}
+                        <Button
+                          variant="ghost"
+                          aria-label={`Remove slot ${s.slot}`}
+                          onClick={() =>
+                            confirm.ask(
+                              {
+                                title: `Remove ${team(s.participant_id)} from ${m.match_code}?`,
+                                danger: true,
+                                confirmLabel: 'Remove',
+                              },
+                              () => del.mutateAsync({ table: 'match_participants', id: s.id }),
+                            )
+                          }
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                        </Button>
+                      </li>
+                    );
+                  })}
                 </ul>
                 <form
                   className="mt-2 flex flex-wrap items-end gap-2"
                   onSubmit={async (ev) => {
                     const v = formValues(ev);
                     const form = ev.currentTarget;
-                    if (!v.slot || !v.participant_id) return e.setErr('Choose a slot and a team.');
+                    const link = parsePoolLink(v.pool_link);
+                    if (!v.slot || (!v.participant_id && !link))
+                      return e.setErr('Choose a slot and a team (or a pool standing).');
                     if (slots.some((s) => s.slot === v.slot))
                       return e.setErr(
                         `Slot ${v.slot} is already used in ${m.match_code}. Remove it first or use Matches → More to advance.`,
                       );
+                    if (link) {
+                      const rank = Number(v.pool_rank);
+                      if (!Number.isInteger(rank) || rank < 1)
+                        return e.setErr('Enter the pool place or seed (1, 2, 3...).');
+                      const ok = await e.wrap(() =>
+                        addPoolSlot.mutateAsync({
+                          match_id: m.id,
+                          slot: v.slot,
+                          participant_id: null,
+                          source_type: 'pool_rank',
+                          ...link,
+                          source_rank: rank,
+                          auto_fill: true,
+                        }),
+                      )();
+                      if (ok) form.reset();
+                      return;
+                    }
                     const ok = await e.wrap(() =>
                       save.mutateAsync({
                         table: 'match_participants',
@@ -993,6 +1076,35 @@ function MatchesTab({ event }: { event: EventRow }) {
                       </option>
                     ))}
                   </Select>
+                  {poolStages.length > 0 && (
+                    <>
+                      <Select
+                        name="pool_link"
+                        aria-label="Or take the team from pool standings"
+                        className="w-52"
+                        defaultValue=""
+                      >
+                        <option value="">…or from pool standings</option>
+                        {(pools.data ?? []).map((p) => (
+                          <option key={p.id} value={`pool:${p.id}`}>
+                            Place in Pool {p.pool_name}
+                          </option>
+                        ))}
+                        {poolStages.map((st) => (
+                          <option key={st.id} value={`stage:${st.id}`}>
+                            Seed across all pools ({st.stage_name})
+                          </option>
+                        ))}
+                      </Select>
+                      <Input
+                        name="pool_rank"
+                        aria-label="Place or seed"
+                        placeholder="Place / seed"
+                        inputMode="numeric"
+                        className="w-28"
+                      />
+                    </>
+                  )}
                   <Button type="submit" variant="secondary">
                     Assign
                   </Button>
