@@ -177,7 +177,11 @@ export function BracketTree({
               .join(wide ? ' · ' : ' ');
             const rows = teamRows(m);
             const label = rows
-              .map((r) => (r.p?.team_name ? short(r.p.team_name) : sourceLabel(m, r.slot)))
+              .map((r) =>
+                r.p?.team_name
+                  ? short(r.p.team_name)
+                  : (r.p?.source_label ?? sourceLabel(m, r.slot)),
+              )
               .join(' vs ');
             return (
               <div key={pm.id}>
@@ -241,7 +245,7 @@ export function BracketTree({
                           {p?.is_winner && <span className="sr-only">Winner:</span>}
                           {name && <UnitIcon unit={p?.unit} size={wide ? 16 : 13} />}
                           <span className={cx('truncate', !name && 'italic text-slate-500')}>
-                            {name ?? sourceLabel(m, slot)}
+                            {name ?? p?.source_label ?? sourceLabel(m, slot)}
                           </span>
                         </span>
                         {score && <span className="shrink-0 font-bold tabular-nums">{score}</span>}
