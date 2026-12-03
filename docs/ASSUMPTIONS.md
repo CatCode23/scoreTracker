@@ -169,3 +169,9 @@ These assumptions were made where the specification left room for interpretation
     Read Only, and no longer asks for a venue: a scorer can score any match of their event,
     wherever it is played. The database still supports venue leads and venue-limited
     assignments (shown as "<venue> only"), so nothing existing breaks.
+41. **Unit crests.** Each unit's crest (from the WOTB brief, slides 8 and 10) is shown next to
+    its name in the Commander's Cup standings, the brackets, pool standings and final
+    placements. Crests live in `public/units/<unit>.png` and are matched by unit name
+    (`src/lib/unitIcons.ts`, which also accepts old spellings such as "1163rd SB" and "HHBN");
+    a unit without a crest shows just its name. Bracket winners are shown by the green
+    highlight alone (no check mark), so names and crests line up.

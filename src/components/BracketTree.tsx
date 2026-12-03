@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   bracketColumns,
   layoutBracket,
@@ -10,6 +10,7 @@ import { formatTime } from '../lib/domain/format';
 import type { PublicMatch, PublicMatchParticipant } from '../lib/types';
 import { cx } from './ui';
 import { MatchCard, valueFor } from './BracketBoard';
+import { UnitIcon } from './UnitIcon';
 
 function shortDate(d: string | null): string {
   if (!d) return '';
@@ -237,9 +238,8 @@ export function BracketTree({
                         )}
                       >
                         <span className="flex min-w-0 items-center gap-0.5">
-                          {p?.is_winner && (
-                            <Check className="h-3 w-3 shrink-0 text-green-800" aria-hidden />
-                          )}
+                          {p?.is_winner && <span className="sr-only">Winner:</span>}
+                          {name && <UnitIcon unit={p?.unit} size={wide ? 16 : 13} />}
                           <span className={cx('truncate', !name && 'italic text-slate-500')}>
                             {name ?? sourceLabel(m, slot)}
                           </span>
