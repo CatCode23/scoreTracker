@@ -29,6 +29,8 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
+  // The team credit shows on the public pages only (home and sport pages).
+  const isPublicPage = loc.pathname === '/public' || loc.pathname.startsWith('/sport/');
   const active = isActive(auth);
   useOpsRealtime(active);
   // The Approvals page only appears when Scorer-account results are waiting.
@@ -181,10 +183,11 @@ export function Layout() {
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-4">
         <Outlet />
       </main>
-      <footer className="border-t border-slate-300 bg-white px-4 py-4 text-center text-xs text-slate-700">
-        Official results only on public pages. QR codes are navigation aids only and never grant
-        access.
-      </footer>
+      {isPublicPage && (
+        <footer className="border-t border-slate-300 bg-white px-4 py-4 text-center text-xs font-semibold text-slate-600">
+          Developed by MDC-PAC Operational Data Team
+        </footer>
+      )}
     </div>
   );
 }
