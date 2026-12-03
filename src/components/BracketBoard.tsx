@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Crown } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { groupBracket } from '../lib/domain/bracket';
 import { layoutBracket, shortTeamNames } from '../lib/domain/bracketLayout';
 import { formatDate, formatSeconds, formatTime, humanize } from '../lib/domain/format';
@@ -8,6 +8,7 @@ import { PublicStatusBadge } from './status';
 import { cx } from './ui';
 import { Empty } from './states';
 import { BracketTree } from './BracketTree';
+import { UnitIcon } from './UnitIcon';
 
 export function valueFor(p: PublicMatchParticipant, m: PublicMatch): string {
   if (!m.is_official) return '';
@@ -65,9 +66,8 @@ export function MatchCard({
               )}
             >
               <span className="flex min-w-0 items-center gap-1">
-                {p.is_winner && (
-                  <Crown className="h-4 w-4 shrink-0 text-green-800" aria-label="Winner" />
-                )}
+                {p.is_winner && <span className="sr-only">Winner:</span>}
+                {p.team_name && <UnitIcon unit={p.unit} size={20} />}
                 <span className="truncate">
                   {p.team_name ?? (
                     <span className="italic text-slate-600">

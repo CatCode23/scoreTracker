@@ -1,6 +1,7 @@
 import { Medal } from 'lucide-react';
 import type { LeaderboardRow } from '../lib/types';
 import { Empty } from './states';
+import { UnitIcon } from './UnitIcon';
 import { cx } from './ui';
 
 const medal = ['text-yellow-600', 'text-slate-500', 'text-amber-800'];
@@ -27,6 +28,7 @@ export function Leaderboard({ rows }: { rows: LeaderboardRow[] }) {
               r.rank
             )}
           </span>
+          <UnitIcon unit={r.unit} size={36} />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-bold">{r.unit}</span>
             <span className="block text-sm text-slate-700">
