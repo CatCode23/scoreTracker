@@ -98,8 +98,8 @@ export function PublicHome() {
                           {e.participant_count === 1 ? '' : 's'}
                         </span>
                         <span className="flex items-center gap-1 text-xs text-slate-600">
-                          <MapPin className="h-3 w-3" aria-hidden /> {e.venue ?? 'Venue TBD'} ·{' '}
-                          {humanize(e.status)}
+                          <MapPin className="h-3 w-3" aria-hidden /> {e.venue ?? 'Venue TBD'}
+                          {e.status !== 'planning' && ` · ${humanize(e.status)}`}
                         </span>
                       </span>
                       <ChevronRight className="h-5 w-5 shrink-0 text-slate-500" aria-hidden />
