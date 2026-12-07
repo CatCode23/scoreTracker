@@ -4,6 +4,8 @@ import { useAuth } from '../../lib/auth';
 import { myUnitScope } from '../../lib/domain/permissions';
 import { usePublicUnitData } from '../../lib/api/public';
 import { usePublicSync } from '../../lib/publicSync';
+import { makeDueAt } from '../../lib/domain/pastDue';
+import { useNow } from '../../lib/useNow';
 import {
   defaultDay,
   gameDays,
@@ -14,6 +16,7 @@ import {
   scopeStats,
   type ScopeGame,
   unitGames,
+  markAwaiting,
   unitSports,
   unitStats,
   type GameState,
@@ -46,7 +49,10 @@ const CHIP: Record<GameState, { label: string; cls: string }> = {
   delayed: { label: 'Delayed', cls: 'bg-orange-100 text-orange-900' },
   void: { label: 'Void', cls: 'bg-slate-100 text-slate-500 line-through' },
   upcoming: { label: 'Upcoming', cls: 'bg-blue-100 text-blue-900' },
+  awaiting: { label: 'Awaiting score', cls: 'bg-slate-200 text-slate-700' },
 };
+/** Past-due games stay in place but are greyed out. */
+const FADE = 'opacity-50';
 const SPORT_CHIP: Record<SportStatus, string> = {
   alive: 'bg-blue-100 text-blue-900',
   pool: 'bg-blue-100 text-blue-900',
@@ -117,10 +123,18 @@ export function MyUnit() {
   const all = pick === ALL;
   const unit = all ? null : pick;
   const today = todayIso();
-  const games = useMemo(() => (q.data && unit ? unitGames(q.data, unit) : []), [q.data, unit]);
+  const now = useNow();
+  const dueAt = useMemo(
+    () => (q.data ? makeDueAt({ events: q.data.events, sessions: q.data.sessions ?? [] }) : null),
+    [q.data],
+  );
+  const games = useMemo(
+    () => (q.data && unit && dueAt ? markAwaiting(unitGames(q.data, unit), now, dueAt) : []),
+    [q.data, unit, now, dueAt],
+  );
   const rows = useMemo(
-    () => (q.data && all ? scopeGames(q.data, units) : []),
-    [q.data, all, units],
+    () => (q.data && all && dueAt ? markAwaiting(scopeGames(q.data, units), now, dueAt) : []),
+    [q.data, all, units, now, dueAt],
   );
   const sports = useMemo(
     () => (q.data && unit ? unitSports(q.data, unit, games) : []),
@@ -410,7 +424,10 @@ function GameTable({
               const opp = g.opponents[0];
               const where = [...new Set([g.event?.venue, g.match.venue_area].filter(Boolean))];
               return (
-                <tr key={`${g.unit}|${g.match.id}`} className={i % 2 ? 'bg-white' : 'bg-slate-50'}>
+                <tr
+                  key={`${g.unit}|${g.match.id}`}
+                  className={cx(i % 2 ? 'bg-white' : 'bg-slate-50', g.state === 'awaiting' && FADE)}
+                >
                   <td
                     className={cx(
                       td,
@@ -506,7 +523,7 @@ function ScopeRow({ row: r }: { row: ScopeGame }) {
   const where = [...new Set([r.event?.venue, r.match.venue_area].filter(Boolean))].join(' · ');
   const [first, second] = r.entries;
   return (
-    <li className="flex gap-3 py-2.5 first:pt-0 last:pb-0">
+    <li className={cx('flex gap-3 py-2.5 first:pt-0 last:pb-0', r.state === 'awaiting' && FADE)}>
       <span className="w-12 shrink-0 pt-1 text-base font-extrabold tabular-nums">
         {r.time ?? 'TBD'}
       </span>
@@ -606,7 +623,7 @@ function GameRow({ game: g, unit }: { game: UnitGame; unit: string }) {
   const chip = CHIP[g.state];
   const where = [...new Set([g.event?.venue, g.match.venue_area].filter(Boolean))].join(' · ');
   return (
-    <li className="flex gap-3 py-2.5 first:pt-0 last:pb-0">
+    <li className={cx('flex gap-3 py-2.5 first:pt-0 last:pb-0', g.state === 'awaiting' && FADE)}>
       <span className="w-12 shrink-0 pt-1 text-base font-extrabold tabular-nums">
         {g.time ?? 'TBD'}
       </span>
@@ -651,7 +668,7 @@ function GameRow({ game: g, unit }: { game: UnitGame; unit: string }) {
             {g.next}
           </span>
         )}
-        {g.overlaps && g.state !== 'final' && (
+        {g.overlaps && (g.state === 'upcoming' || g.state === 'delayed') && (
           <span className="mt-0.5 block text-xs font-bold text-amber-700">
             ⚠ Overlaps another {unit} event
           </span>

@@ -7,6 +7,7 @@ import type {
 } from '../types';
 import { formatDate, formatSeconds, formatTime, ordinal } from './format';
 import { isHeadToHead } from './validation';
+import { isAwaiting, type DueContext } from './pastDue';
 
 // Builds the My Unit page (one unit's games, by day and by sport) from the public views.
 // Pure functions so the rules are unit-tested; the page only renders the result.
@@ -17,9 +18,12 @@ export interface UnitData {
   participants: PublicMatchParticipant[];
   placements: PublicPlacement[];
   leaderboard: LeaderboardRow[];
+  /** Session end times, for deciding when a ranked event is past due. */
+  sessions?: DueContext['sessions'];
 }
 
-export type GameState = 'final' | 'live' | 'delayed' | 'void' | 'upcoming';
+/** `awaiting`: the game's time has passed but no official result is in yet. */
+export type GameState = 'final' | 'live' | 'delayed' | 'void' | 'upcoming' | 'awaiting';
 
 export interface UnitGame {
   /** The unit this game is seen from. */
@@ -80,6 +84,17 @@ export function gameState(m: Pick<PublicMatch, 'public_status'>): GameState {
     default:
       return 'upcoming';
   }
+}
+
+/** Marks upcoming games whose time has passed (see pastDue.ts) as `awaiting`. */
+export function markAwaiting<T extends { match: PublicMatch; state: GameState }>(
+  items: T[],
+  now: number,
+  dueAt: (m: PublicMatch) => number | null,
+): T[] {
+  return items.map((g) =>
+    g.state === 'upcoming' && isAwaiting(g.match, now, dueAt) ? { ...g, state: 'awaiting' } : g,
+  );
 }
 
 /** "1340" -> 820 minutes after midnight. */

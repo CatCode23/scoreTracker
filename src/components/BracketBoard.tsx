@@ -5,7 +5,7 @@ import { layoutBracket, shortTeamNames } from '../lib/domain/bracketLayout';
 import { formatDate, formatSeconds, formatTime, humanize } from '../lib/domain/format';
 import type { PublicMatch, PublicMatchParticipant } from '../lib/types';
 import { PublicStatusBadge } from './status';
-import { cx } from './ui';
+import { Badge, cx } from './ui';
 import { Empty } from './states';
 import { BracketTree } from './BracketTree';
 import { UnitIcon } from './UnitIcon';
@@ -25,9 +25,12 @@ export function valueFor(p: PublicMatchParticipant, m: PublicMatch): string {
 export function MatchCard({
   match,
   participants,
+  awaiting = false,
 }: {
   match: PublicMatch;
   participants: PublicMatchParticipant[];
+  /** Its time has passed with no official result: greyed out, "Awaiting score". */
+  awaiting?: boolean;
 }) {
   const ps = [...participants].sort((a, b) =>
     match.is_official && a.placement != null && b.placement != null
@@ -36,7 +39,10 @@ export function MatchCard({
   );
   return (
     <article
-      className="rounded-lg border border-slate-300 bg-white p-3 shadow-sm"
+      className={cx(
+        'rounded-lg border border-slate-300 bg-white p-3 shadow-sm',
+        awaiting && 'opacity-50',
+      )}
       aria-label={`Match ${match.match_code}`}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
@@ -51,7 +57,11 @@ export function MatchCard({
               .join(' · ')}
           </p>
         </div>
-        <PublicStatusBadge status={match.public_status} />
+        {awaiting ? (
+          <Badge className="whitespace-nowrap bg-slate-200 text-slate-700">Awaiting score</Badge>
+        ) : (
+          <PublicStatusBadge status={match.public_status} />
+        )}
       </div>
       {ps.length === 0 ? (
         <p className="text-sm italic text-slate-600">Teams to be determined</p>
