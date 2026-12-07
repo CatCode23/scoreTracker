@@ -1,7 +1,14 @@
 import { groupBracket } from '../bracket';
 import { formatSeconds, formatTime, parseDuration } from '../format';
 import { parseCsv } from '../csv';
-import { hasMatchRole, isFieldOnly, isOpsAdmin } from '../permissions';
+import {
+  canViewMyUnit,
+  hasMatchRole,
+  isCommander,
+  isFieldOnly,
+  isOpsAdmin,
+  myUnitScope,
+} from '../permissions';
 import type { Assignment, Profile } from '../../types';
 
 describe('groupBracket', () => {
@@ -104,5 +111,23 @@ describe('permissions (UI mirror of RLS)', () => {
     expect(isFieldOnly({ profile: profile('operations_admin'), assignments: [] })).toBe(false);
     expect(isFieldOnly({ profile: profile('read_only'), assignments: [] })).toBe(false);
     expect(isFieldOnly({ profile: profile('scorer', false), assignments: [asg({})] })).toBe(false);
+  });
+
+  it('commanders see My Unit for their own units only, and nothing else', () => {
+    const cmd = (scope: string[] | null, active = true) => ({
+      profile: { ...profile('commander', active), unit_scope: scope },
+      assignments: [],
+    });
+    expect(isCommander(cmd(['2-1 IN']))).toBe(true);
+    expect(isFieldOnly(cmd(['2-1 IN']))).toBe(false);
+    expect(isOpsAdmin(cmd(['2-1 IN']))).toBe(false);
+    expect(canViewMyUnit(cmd(['2-1 IN']))).toBe(true);
+    expect(canViewMyUnit(cmd(['2-1 IN'], false))).toBe(false);
+    expect(myUnitScope(cmd(['2-2 SBCT', '2-1 IN']))).toEqual(['2-2 SBCT', '2-1 IN']);
+    expect(myUnitScope(cmd(['*']))).toBeNull();
+    expect(myUnitScope(cmd(null))).toEqual([]);
+    // Admins and read-only see every unit; field staff don't get the page.
+    expect(myUnitScope({ profile: profile('read_only'), assignments: [] })).toBeNull();
+    expect(canViewMyUnit({ profile: profile('scorer'), assignments: [asg({})] })).toBe(false);
   });
 });

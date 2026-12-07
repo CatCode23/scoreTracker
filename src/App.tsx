@@ -14,6 +14,8 @@ import {
   hasGlobalRead,
   isOpsAdmin,
   isFieldOnly,
+  isCommander,
+  canViewMyUnit,
 } from './lib/domain/permissions';
 import type { Access } from './lib/domain/permissions';
 import { Empty, Loading } from './components/states';
@@ -38,11 +40,13 @@ const Settings = lazy(() => import('./pages/ops/Settings').then((m) => ({ defaul
 const MyAccount = lazy(() =>
   import('./pages/ops/MyAccount').then((m) => ({ default: m.MyAccount })),
 );
+const MyUnit = lazy(() => import('./pages/ops/MyUnit').then((m) => ({ default: m.MyUnit })));
 const AuditLog = lazy(() => import('./pages/ops/AuditLog').then((m) => ({ default: m.AuditLog })));
 
-/** Staff home: field-only users (scorers, venue leads) go straight to Matches. */
+/** Staff home: field-only users (scorers, venue leads) go to Matches; commanders to My Unit. */
 function OpsHome() {
   const auth = useAuth();
+  if (isCommander(auth)) return <Navigate to="/ops/unit" replace />;
   return isFieldOnly(auth) ? <Navigate to="/ops/matches" replace /> : <Dashboard />;
 }
 
@@ -86,6 +90,7 @@ export function AppRoutes() {
               (a) => canSubmitAnything(a) || canManageAnything(a) || hasGlobalRead(a),
             )}
           />
+          <Route path="unit" element={guard(<MyUnit />, canViewMyUnit)} />
           <Route path="setup" element={guard(<MatchSetup />, canManageAnything)} />
           <Route
             path="placements"

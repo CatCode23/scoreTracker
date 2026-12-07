@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { db, useAllAssignments, useEvents, useOpsMutation, useProfiles } from '../../lib/api/ops';
-import { ASSIGNABLE_ROLES, ROLE_LABELS, type Role } from '../../lib/types';
+import { ASSIGNABLE_ROLES, PROFILE_ROLES, ROLE_LABELS, type Role } from '../../lib/types';
 import { friendlyError } from '../../lib/supabase';
 import { Badge, Button, Card, Input, Notice, PageHeader, Select } from '../../components/ui';
 import { Empty, ErrorState, Loading } from '../../components/states';
@@ -112,9 +112,9 @@ export function Users() {
                         );
                       }}
                     >
-                      {(ASSIGNABLE_ROLES.includes(p.role)
-                        ? ASSIGNABLE_ROLES
-                        : [...ASSIGNABLE_ROLES, p.role]
+                      {(PROFILE_ROLES.includes(p.role)
+                        ? PROFILE_ROLES
+                        : [...PROFILE_ROLES, p.role]
                       ).map((r) => (
                         <option key={r} value={r}>
                           {ROLE_LABELS[r]}
@@ -138,6 +138,21 @@ export function Users() {
                       {p.active ? 'Deactivate' : 'Activate'}
                     </Button>
                   </div>
+                  {p.role === 'commander' && (
+                    <label className="mt-3 block text-sm font-semibold">
+                      Units on My Unit (comma separated, * = all units)
+                      <Input
+                        className="mt-1"
+                        defaultValue={(p.unit_scope ?? []).join(', ')}
+                        placeholder="e.g. 2-1 IN"
+                        onBlur={(e) => {
+                          const unit_scope = parseUnitScope(e.target.value);
+                          if (unit_scope.join('|') !== (p.unit_scope ?? []).join('|'))
+                            upd.mutate({ id: p.id, values: { unit_scope } });
+                        }}
+                      />
+                    </label>
+                  )}
                   <div className="mt-3">
                     <p className="text-sm font-semibold">Assignments</p>
                     {mine.length === 0 && <p className="text-sm text-slate-600">None</p>}
@@ -213,4 +228,16 @@ export function Users() {
       {confirm.dialog}
     </div>
   );
+}
+
+/** "2-1 IN, 1-17 IN" -> ['2-1 IN', '1-17 IN'] (trimmed, no blanks or repeats). */
+export function parseUnitScope(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .split(',')
+        .map((u) => u.trim())
+        .filter(Boolean),
+    ),
+  ];
 }

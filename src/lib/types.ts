@@ -1,13 +1,20 @@
 // Hand-maintained row types mirroring supabase/migrations. Regenerate with
 // `supabase gen types typescript` as a follow-on if the schema grows.
 
-export type Role = 'scorer' | 'venue_lead' | 'sport_manager' | 'operations_admin' | 'read_only';
+export type Role =
+  | 'scorer'
+  | 'venue_lead'
+  | 'sport_manager'
+  | 'operations_admin'
+  | 'read_only'
+  | 'commander';
 export const ROLES: Role[] = [
   'scorer',
   'venue_lead',
   'sport_manager',
   'operations_admin',
   'read_only',
+  'commander',
 ];
 /**
  * Roles offered when activating staff and adding assignments. Venue lead is no longer
@@ -20,6 +27,11 @@ export const ASSIGNABLE_ROLES: Role[] = [
   'operations_admin',
   'read_only',
 ];
+/**
+ * Roles offered as a user's primary role. Commander is a primary role only (it is not an
+ * event assignment): it sees the public pages and My Unit for the units in unit_scope.
+ */
+export const PROFILE_ROLES: Role[] = [...ASSIGNABLE_ROLES, 'commander'];
 
 export const ROLE_LABELS: Record<Role, string> = {
   scorer: 'Scorer',
@@ -27,6 +39,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   sport_manager: 'Sport Manager',
   operations_admin: 'Operations Admin',
   read_only: 'Read Only',
+  commander: 'Commander',
 };
 
 export type FormatType =
@@ -97,6 +110,8 @@ export interface Profile {
   email: string | null;
   role: Role;
   active: boolean;
+  /** Commander accounts: the units shown on My Unit. '*' = every unit. */
+  unit_scope?: string[] | null;
   created_at: string;
 }
 export interface Assignment {

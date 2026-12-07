@@ -12,6 +12,8 @@ import {
   isActive,
   isOpsAdmin,
   isFieldOnly,
+  isCommander,
+  canViewMyUnit,
 } from '../lib/domain/permissions';
 import { OfflineBanner } from './states';
 import { cx } from './ui';
@@ -38,6 +40,7 @@ export function Layout() {
   const pendingCount = pending.data ?? 0;
 
   const fieldOnly = isFieldOnly(auth);
+  const commander = isCommander(auth);
   // Grouped by when you use them. Empty groups are hidden, so field staff (scorers,
   // venue leads) only see Matches and My Account.
   const groups: { title: string; items: NavItem[] }[] = [
@@ -59,7 +62,8 @@ export function Layout() {
           label: 'Placements',
           show: canManageAnything(auth) || hasGlobalRead(auth),
         },
-        { to: '/ops', label: 'Dashboard', show: active && !fieldOnly },
+        { to: '/ops/unit', label: 'My Unit', show: canViewMyUnit(auth) },
+        { to: '/ops', label: 'Dashboard', show: active && !fieldOnly && !commander },
       ],
     },
     {

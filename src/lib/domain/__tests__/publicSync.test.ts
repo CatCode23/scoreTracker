@@ -19,7 +19,7 @@ describe('keysToRefresh', () => {
   it('a result reloads only that sport and Up next, not the standings', () => {
     expect(
       keys([row(1, 'result_official'), row(2, 'match_participants'), row(3, 'matches')]),
-    ).toEqual(['public/event-detail/soc', 'public/up-next']);
+    ).toEqual(['public/event-detail/soc', 'public/unit-data', 'public/up-next']);
   });
 
   it('a published placement reloads the sport, standings and placements, not Up next', () => {
@@ -27,13 +27,23 @@ describe('keysToRefresh', () => {
       'public/event-detail/soc',
       'public/leaderboard',
       'public/placements',
+      'public/unit-data',
     ]);
   });
 
   it('changes in two sports reload both sports once each', () => {
     expect(
       keys([row(1, 'matches', 'soc'), row(2, 'matches', 'bsk'), row(3, 'result_official', 'soc')]),
-    ).toEqual(['public/event-detail/bsk', 'public/event-detail/soc', 'public/up-next']);
+    ).toEqual([
+      'public/event-detail/bsk',
+      'public/event-detail/soc',
+      'public/unit-data',
+      'public/up-next',
+    ]);
+  });
+
+  it('any change reloads My Unit', () => {
+    expect(keys([row(1, 'teams')])).toContain('public/unit-data');
   });
 
   it('an event change also reloads the sports list', () => {
@@ -45,6 +55,7 @@ describe('keysToRefresh', () => {
       'public/event-detail',
       'public/leaderboard',
       'public/placements',
+      'public/unit-data',
     ]);
   });
 
