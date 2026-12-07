@@ -114,3 +114,22 @@ export function usePublicAllPlacements() {
     ...opts,
   });
 }
+
+/** Everything My Unit needs: all public matches with teams, placings and the Cup table. */
+export function usePublicUnitData(enabled = true) {
+  return useQuery({
+    queryKey: ['public', 'unit-data'],
+    enabled,
+    queryFn: async () => {
+      const [events, matches, placements, leaderboard] = await Promise.all([
+        rows<PublicEvent>(supabase.from('public_events').select('*').order('display_order')),
+        rows<PublicMatch>(supabase.from('public_matches').select('*')),
+        rows<PublicPlacement>(supabase.from('public_event_placements').select('*')),
+        rows<LeaderboardRow>(supabase.from('public_overall_leaderboard').select('*')),
+      ]);
+      const participants = await fetchParticipants(matches.map((m) => m.id));
+      return { events, matches, participants, placements, leaderboard };
+    },
+    ...opts,
+  });
+}

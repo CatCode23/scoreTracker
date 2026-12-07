@@ -34,6 +34,7 @@ export type QueryKey = readonly unknown[];
  * - Placements / penalties / points reload the leaderboard and placements.
  * - Schedule and result changes reload Up next.
  * - Event changes (name, venue, visibility) reload the sports list.
+ * - Any change reloads My Unit (it shows every sport at once).
  * - A change with no event (points matrix) reloads every sport page.
  * - A full page (bulk change, e.g. a data load) reloads all public data.
  */
@@ -50,6 +51,7 @@ export function keysToRefresh(rows: FeedRow[], pageFull = rows.length >= FEED_PA
     }
     if (!STANDINGS_ONLY.has(r.kind)) add(['public', 'up-next']);
     if (r.kind === 'events' || r.kind === 'units') add(['public', 'events']);
+    add(['public', 'unit-data']);
   }
   return [...keys.values()];
 }

@@ -100,10 +100,32 @@ export function canManageAnything(a: Access): boolean {
   );
 }
 
+/** Commander account: public pages plus My Unit, nothing else. */
+export function isCommander(a: Access): boolean {
+  return isActive(a) && a.profile!.role === 'commander' && !isOpsAdmin(a);
+}
+
+/** Who can open My Unit: commanders (their units) and staff with a global view (any unit). */
+export function canViewMyUnit(a: Access): boolean {
+  return isCommander(a) || hasGlobalRead(a);
+}
+
+/**
+ * Units a user may pick on My Unit. null = every unit (division HQ, admins, read-only).
+ */
+export function myUnitScope(a: Access): string[] | null {
+  if (hasGlobalRead(a)) return null;
+  if (!isCommander(a)) return [];
+  const scope = (a.profile!.unit_scope ?? []).filter(Boolean);
+  return scope.includes('*') ? null : scope;
+}
+
 /**
  * Field staff only (scorers / venue leads): no setup, management or global view.
  * They land on Matches and see a short menu.
  */
 export function isFieldOnly(a: Access): boolean {
-  return isActive(a) && !isOpsAdmin(a) && !hasGlobalRead(a) && !canManageAnything(a);
+  return (
+    isActive(a) && !isCommander(a) && !isOpsAdmin(a) && !hasGlobalRead(a) && !canManageAnything(a)
+  );
 }

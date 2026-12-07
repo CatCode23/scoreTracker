@@ -85,7 +85,7 @@ describe('usePublicSync', () => {
 
     expect(requests).toEqual(['latest', 'after 1']);
     const refreshed = invalidate.mock.calls.map((c) => (c[0]?.queryKey ?? []).join('/')).sort();
-    expect(refreshed).toEqual(['public/event-detail/bsk', 'public/up-next']);
+    expect(refreshed).toEqual(['public/event-detail/bsk', 'public/unit-data', 'public/up-next']);
 
     // Nothing new: no refresh, and the next check starts after the last row seen.
     invalidate.mockClear();
@@ -105,6 +105,7 @@ describe('usePublicSync', () => {
       'public/event-detail/soc',
       'public/leaderboard',
       'public/placements',
+      'public/unit-data',
     ]);
   });
 });
