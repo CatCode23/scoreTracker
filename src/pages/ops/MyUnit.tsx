@@ -104,7 +104,7 @@ export function MyUnit() {
   const multi = units.length > 1;
   // Selected unit, or ALL (every unit in scope). Multi-unit accounts start on ALL.
   const [pick, setPick] = useState<string | null>(null);
-  const [view, setView] = useState<'day' | 'sport'>('day');
+  const [view, setView] = useState<'day' | 'sport' | 'table'>('day');
   const [day, setDay] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
@@ -211,6 +211,7 @@ export function MyUnit() {
             [
               ['day', 'By day'],
               ['sport', 'By sport'],
+              ['table', 'Table'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -230,11 +231,17 @@ export function MyUnit() {
         </div>
       </div>
 
-      <div className="mt-4 lg:mt-0">
+      <div className={cx('mt-4 lg:mt-0', view === 'table' && 'lg:col-span-2 lg:mt-4')}>
         {listed.length === 0 ? (
           <Empty title={`No games for ${unit ?? 'these units'} yet`}>
             Games show here once a unit is placed in a bracket or pool.
           </Empty>
+        ) : view === 'table' ? (
+          <GameTable
+            games={all ? rows.flatMap((r) => r.entries) : games}
+            showUnit={all}
+            today={today}
+          />
         ) : view === 'day' ? (
           <>
             <div role="tablist" aria-label="Day" className="mb-3 flex gap-2 overflow-x-auto pb-1">
@@ -331,6 +338,151 @@ export function MyUnit() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Table view: one row per unit per game, every day, like a spreadsheet. */
+function GameTable({
+  games,
+  showUnit,
+  today,
+}: {
+  games: UnitGame[];
+  showUnit: boolean;
+  today: string;
+}) {
+  const [dayFilter, setDayFilter] = useState('');
+  const [sportFilter, setSportFilter] = useState('');
+  const days = gameDays(games);
+  const sports = [...new Map(games.map((g) => [g.match.event_id, g.event])).values()]
+    .filter((e): e is NonNullable<typeof e> => Boolean(e))
+    .sort((a, b) => a.display_order - b.display_order);
+  const shown = games.filter(
+    (g) =>
+      (!dayFilter || (g.match.match_date ?? 'tbd') === dayFilter) &&
+      (!sportFilter || g.match.event_id === sportFilter),
+  );
+  const th =
+    'sticky top-0 bg-ink px-2 py-2 text-left text-xs font-bold text-white whitespace-nowrap';
+  const td = 'px-2 py-1.5 align-top whitespace-nowrap';
+  return (
+    <>
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:flex sm:max-w-xl">
+        <Select aria-label="Day" value={dayFilter} onChange={(e) => setDayFilter(e.target.value)}>
+          <option value="">All days</option>
+          {days.map((d) => (
+            <option key={d ?? 'tbd'} value={d ?? 'tbd'}>
+              {d ? formatDate(d) : 'No date'}
+              {d === today ? ' (today)' : ''}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Sport"
+          value={sportFilter}
+          onChange={(e) => setSportFilter(e.target.value)}
+        >
+          <option value="">All sports</option>
+          {sports.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.event_name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="max-h-[75vh] overflow-auto rounded-xl border border-slate-300 bg-white">
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr>
+              <th className={cx(th, 'left-0 z-10')}>{showUnit ? 'When / Unit' : 'When'}</th>
+              <th className={th}>Sport</th>
+              <th className={th}>Round</th>
+              <th className={th}>Venue</th>
+              <th className={th}>Opponent</th>
+              <th className={th}>Status</th>
+              <th className={th}>Result</th>
+              <th className={th}>Next</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {shown.map((g, i) => {
+              const chip = CHIP[g.state];
+              const opp = g.opponents[0];
+              const where = [...new Set([g.event?.venue, g.match.venue_area].filter(Boolean))];
+              return (
+                <tr key={`${g.unit}|${g.match.id}`} className={i % 2 ? 'bg-white' : 'bg-slate-50'}>
+                  <td
+                    className={cx(
+                      td,
+                      'sticky left-0 border-r border-slate-200 font-bold tabular-nums',
+                      i % 2 ? 'bg-white' : 'bg-slate-50',
+                    )}
+                  >
+                    {g.match.match_date ? formatDate(g.match.match_date).split(',')[0] : 'TBD'}{' '}
+                    {g.time ?? 'TBD'}
+                    {showUnit && (
+                      <span className="mt-0.5 flex items-center gap-1 text-xs">
+                        <Crest unit={g.unit} size={14} /> {g.unit}
+                      </span>
+                    )}
+                  </td>
+                  <td className={td}>
+                    <Link
+                      to={`/sport/${(g.event?.event_code ?? '').toLowerCase()}`}
+                      className="font-semibold hover:underline"
+                      style={{ color: colorFor(g.event?.event_code) }}
+                    >
+                      {g.event?.event_name}
+                    </Link>
+                  </td>
+                  <td className={td}>{roundLabel(g.match)}</td>
+                  <td className={cx(td, 'max-w-[14rem] truncate')} title={where.join(' · ')}>
+                    {where.join(' · ')}
+                  </td>
+                  <td className={td}>
+                    {opp ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Crest unit={opp.unit} size={16} /> {opp.label}
+                      </span>
+                    ) : (
+                      <span className="text-slate-500">{g.slot ?? 'Ranked event'}</span>
+                    )}
+                  </td>
+                  <td className={td}>
+                    <span className={cx('rounded-full px-2 py-0.5 text-xs font-bold', chip.cls)}>
+                      {chip.label}
+                    </span>
+                  </td>
+                  <td
+                    className={cx(
+                      td,
+                      'font-bold tabular-nums',
+                      g.outcome === 'W' && 'text-green-700',
+                      g.outcome === 'L' && 'text-red-700',
+                    )}
+                  >
+                    {g.result ?? ''}
+                  </td>
+                  <td
+                    className={cx(
+                      td,
+                      'min-w-[13rem] whitespace-normal',
+                      g.eliminated && 'font-bold',
+                    )}
+                  >
+                    {g.next ?? ''}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {shown.length === 0 && <p className="p-4 text-sm text-slate-600">No games match.</p>}
+      </div>
+      <p className="mt-2 text-xs text-slate-600">
+        {shown.length} {shown.length === 1 ? 'row' : 'rows'}. Scroll sideways for more columns.
+      </p>
+    </>
   );
 }
 
