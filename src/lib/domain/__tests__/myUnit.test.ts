@@ -21,7 +21,7 @@ const event = (id: string, code: string, order: number): PublicEvent => ({
   responsible_unit: null,
   start_date: null,
   end_date: null,
-  status: 'scheduled',
+  status: 'planning',
   counts_toward_overall: true,
   display_order: order,
   target_team_count: null,
