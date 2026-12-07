@@ -1,5 +1,6 @@
 import {
   defaultDay,
+  markAwaiting,
   gameDays,
   pickableUnits,
   scopeGames,
@@ -11,6 +12,7 @@ import {
   type UnitData,
 } from '../myUnit';
 import type { PublicEvent, PublicMatch, PublicMatchParticipant } from '../../types';
+import { makeDueAt } from '../pastDue';
 
 const event = (id: string, code: string, order: number): PublicEvent => ({
   id,
@@ -332,5 +334,20 @@ describe('All units (brigade / division view)', () => {
       losses: 2,
       gamesToday: 4,
     });
+  });
+});
+
+describe('markAwaiting', () => {
+  it('greys out upcoming games whose time has passed, leaving the rest alone', () => {
+    const games = unitGames(data(), U);
+    const dueAt = makeDueAt({ events: data().events, sessions: [] });
+    const marked = markAwaiting(games, new Date(2026, 11, 7, 11, 5).getTime(), dueAt);
+    expect(marked.map((g) => [g.match.id, g.state])).toEqual([
+      ['b1', 'final'],
+      ['d2', 'awaiting'], // 1000 pool game, past 1100
+      ['c1', 'final'],
+      ['d1', 'final'],
+      ['b5', 'upcoming'], // tomorrow
+    ]);
   });
 });

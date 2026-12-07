@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { usePublicEventDetail, usePublicEvents } from '../../lib/api/public';
 import { formatDate, humanize, ordinal } from '../../lib/domain/format';
+import { isAwaiting, makeDueAt, type DueContext } from '../../lib/domain/pastDue';
+import { useNow } from '../../lib/useNow';
 import {
   FORMAT_LABELS,
   type PublicMatch,
@@ -82,7 +84,12 @@ export function SportDetail() {
               <BracketBoard matches={d.matches} participants={d.participants} />
             )}
             {tab === 'schedule' && (
-              <ScheduleTab event={event} matches={d.matches} participants={d.participants} />
+              <ScheduleTab
+                event={event}
+                matches={d.matches}
+                participants={d.participants}
+                sessions={d.sessions}
+              />
             )}
             {tab === 'results' && <ResultsTab matches={d.matches} participants={d.participants} />}
             {tab === 'pools' && <PoolsTab standings={d.standings} />}
@@ -125,11 +132,15 @@ function ScheduleTab({
   event,
   matches,
   participants,
+  sessions,
 }: {
   event: PublicEvent;
   matches: PublicMatch[];
   participants: PublicMatchParticipant[];
+  sessions: DueContext['sessions'];
 }) {
+  const now = useNow();
+  const dueAt = useMemo(() => makeDueAt({ events: [event], sessions }), [event, sessions]);
   const upcoming = matches
     .filter((m) => !m.is_official && m.public_status !== 'void')
     .sort((a, b) =>
@@ -161,6 +172,7 @@ function ScheduleTab({
                 key={m.id}
                 match={m}
                 participants={participants.filter((p) => p.match_id === m.id)}
+                awaiting={isAwaiting(m, now, dueAt)}
               />
             ))}
           </div>
