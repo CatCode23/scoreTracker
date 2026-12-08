@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { supabase } from '../supabase';
 import { rows } from './query';
-import { isAwaiting, makeDueAt, type DueContext } from '../domain/pastDue';
+import { makeUpNextSkip, type DueContext } from '../domain/pastDue';
 import { useNow } from '../useNow';
 import type {
   LeaderboardRow,
@@ -49,7 +49,8 @@ export function usePublicDueContext() {
 
 /**
  * The next scheduled (not yet Official) matches across all sports, with their teams. Games
- * whose time has passed without a score ("awaiting score") are skipped.
+ * whose time has passed without a score ("awaiting score") and multi-day events already
+ * underway are skipped.
  */
 export function usePublicUpNext(limit = 8) {
   const now = useNow();
@@ -70,8 +71,8 @@ export function usePublicUpNext(limit = 8) {
   });
   const matches = useMemo(() => {
     if (!open.data || !due.data) return undefined;
-    const dueAt = makeDueAt(due.data);
-    return open.data.filter((m) => !isAwaiting(m, now, dueAt)).slice(0, limit);
+    const skip = makeUpNextSkip(due.data);
+    return open.data.filter((m) => !skip(m, now)).slice(0, limit);
   }, [open.data, due.data, now, limit]);
   const ids = matches?.map((m) => m.id) ?? [];
   const parts = useQuery({
