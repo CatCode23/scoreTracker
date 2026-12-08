@@ -426,7 +426,8 @@ export function Placements() {
               <strong>
                 {penaltySetting?.enabled ? `${penaltySetting.numeric_value} points` : 'Disabled'}
               </strong>
-              . Penalties are never automatic; each requires confirmation and a reason.
+              . Penalties are never automatic; each requires confirmation and a reason. A penalty
+              counts in the Commander&apos;s Cup once this sport&apos;s placements are published.
             </p>
             {(adjustments.data ?? []).some((a) => a.adjustment_type === 'no_show_penalty') && (
               <ul className="mt-3 space-y-2">
@@ -482,7 +483,7 @@ export function Placements() {
                           confirm.ask(
                             {
                               title: `Apply ${penaltySetting.numeric_value} point no-show penalty to ${p.teams?.team_name}?`,
-                              body: 'This marks the team No Show and deducts points from the overall standings.',
+                              body: "This marks the team No Show. The points come off the overall standings once this sport's placements are published.",
                               danger: true,
                               reasonLabel: 'Reason (required)',
                               confirmLabel: 'Apply penalty',
