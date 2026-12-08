@@ -71,3 +71,26 @@ export function isAwaiting<M extends DueMatch>(
   const due = dueAt(m);
   return due != null && now >= due;
 }
+
+/**
+ * Up next skips a ranked event that runs over several days once it has started (e.g.
+ * Combatives, one "Unit Standings" entry for Mon–Wed). Its start time is long past while it
+ * is still running, so it would otherwise sit at the top of Up next for days. It still shows
+ * on its sport page and in My Unit.
+ */
+export function makeStartedMultiDay(ctx: DueContext): (m: DueMatch, now: number) => boolean {
+  const endDate = new Map(ctx.events.map((e) => [e.id, e.end_date]));
+  return (m, now) => {
+    if (!RANKED.has(m.match_type) || !m.match_date) return false;
+    const last = endDate.get(m.event_id);
+    if (!last || last <= m.match_date) return false;
+    return now >= at(m.match_date, m.start_time ?? '00:00');
+  };
+}
+
+/** Whether Up next should leave a match out: awaiting a score, or a multi-day event underway. */
+export function makeUpNextSkip(ctx: DueContext): (m: DueMatch, now: number) => boolean {
+  const dueAt = makeDueAt(ctx);
+  const started = makeStartedMultiDay(ctx);
+  return (m, now) => isAwaiting(m, now, dueAt) || started(m, now);
+}

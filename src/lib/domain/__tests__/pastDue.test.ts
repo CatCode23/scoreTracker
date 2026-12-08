@@ -1,4 +1,4 @@
-import { isAwaiting, makeDueAt } from '../pastDue';
+import { isAwaiting, makeDueAt, makeUpNextSkip } from '../pastDue';
 import type { DueMatch } from '../pastDue';
 
 const local = (d: string, t: string) => {
@@ -77,5 +77,35 @@ describe('isAwaiting', () => {
     });
     expect(isAwaiting(cg, local('2026-12-08', '23:59'), dueAt)).toBe(false);
     expect(isAwaiting(cg, local('2026-12-09', '00:00'), dueAt)).toBe(true);
+  });
+});
+
+describe('makeUpNextSkip', () => {
+  const skip = makeUpNextSkip({
+    events: [
+      { id: 'cmb', end_date: '2026-12-09' },
+      { id: 'cg', end_date: '2026-12-08' },
+      { id: 'e', end_date: '2026-12-07' },
+    ],
+    sessions: [{ event_id: 'cmb', session_date: '2026-12-09', end_time: '17:00:00' }],
+  });
+
+  it('skips a multi-day ranked event once it has started, whatever its status', () => {
+    const cmb = m({ event_id: 'cmb', match_type: 'multi_station' });
+    expect(skip(cmb, local('2026-12-07', '12:59'))).toBe(false);
+    expect(skip(cmb, local('2026-12-07', '13:00'))).toBe(true);
+    expect(skip({ ...cmb, public_status: 'in_progress' }, local('2026-12-08', '09:00'))).toBe(true);
+  });
+
+  it('keeps single-day ranked events until their time is up, and head-to-head games for an hour', () => {
+    const cg = m({
+      event_id: 'cg',
+      match_type: 'multi_station',
+      match_date: '2026-12-08',
+      start_time: '10:00:00',
+    });
+    expect(skip(cg, local('2026-12-08', '12:00'))).toBe(false);
+    expect(skip(m({}), local('2026-12-07', '13:30'))).toBe(false);
+    expect(skip(m({}), local('2026-12-07', '14:00'))).toBe(true);
   });
 });
