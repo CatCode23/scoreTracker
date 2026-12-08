@@ -81,7 +81,11 @@ export function SportDetail() {
         d && (
           <>
             {tab === 'bracket' && (
-              <BracketBoard matches={d.matches} participants={d.participants} />
+              <BracketBoard
+                matches={d.matches}
+                participants={d.participants}
+                standings={d.standings}
+              />
             )}
             {tab === 'schedule' && (
               <ScheduleTab

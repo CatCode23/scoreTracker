@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { groupBracket } from '../lib/domain/bracket';
 import { layoutBracket, shortTeamNames } from '../lib/domain/bracketLayout';
 import { formatDate, formatSeconds, formatTime, humanize } from '../lib/domain/format';
-import type { PublicMatch, PublicMatchParticipant } from '../lib/types';
+import type { PublicMatch, PublicMatchParticipant, PublicPoolStanding } from '../lib/types';
 import { PublicStatusBadge } from './status';
 import { Badge, cx } from './ui';
 import { Empty } from './states';
@@ -144,15 +144,31 @@ const PROBE = { boxW: 1, boxH: 1, gapX: 1, rowH: 1, headH: 0, slotAY: 0, slotBY:
  * Stage -> bracket. Elimination stages with "winner goes to" links are drawn as a printed-
  * style bracket (Bracket view); everything else, and the List view, uses match cards by round.
  */
+/** Every game in the pool is Official (or void): the pool is finished. */
+const poolDone = (ms: PublicMatch[]) =>
+  ms.length > 0 && ms.every((m) => m.is_official || m.public_status === 'void');
+
 export function BracketBoard({
   matches,
   participants,
+  standings = [],
 }: {
   matches: PublicMatch[];
   participants: PublicMatchParticipant[];
+  /** Pool standings: a finished pool is shown as its final table instead of its games. */
+  standings?: PublicPoolStanding[];
 }) {
   const [view, setView] = useState<View>(readView);
-  const stages = useMemo(() => groupBracket(matches), [matches]);
+  const [openPools, setOpenPools] = useState<Set<string>>(new Set());
+  const grouped = useMemo(() => groupBracket(matches), [matches]);
+  // Once every pool is finished, the playoff bracket comes first and pool play moves below.
+  const stages = useMemo(() => {
+    const pools = grouped.filter((st) => st.stage_type === 'pool');
+    const allDone =
+      pools.length > 0 &&
+      pools.every((st) => st.rounds.every((r) => poolDone(r.matches as PublicMatch[])));
+    return allDone ? [...grouped.filter((st) => st.stage_type !== 'pool'), ...pools] : grouped;
+  }, [grouped]);
   const drawable = useMemo(
     () =>
       new Set(
@@ -169,6 +185,15 @@ export function BracketBoard({
     [stages],
   );
   const short = useMemo(() => shortTeamNames(participants.map((p) => p.team_name)), [participants]);
+  // Teams already placed into a playoff game count as advanced from their pool.
+  const inPlayoffs = useMemo(() => {
+    const playoff = new Set(matches.filter((m) => m.stage_type !== 'pool').map((m) => m.id));
+    return new Set(
+      participants
+        .filter((p) => playoff.has(p.match_id) && p.participant_id)
+        .map((p) => p.participant_id),
+    );
+  }, [matches, participants]);
   if (matches.length === 0)
     return <Empty title="No bracket published yet">Check back once matches are scheduled.</Empty>;
   const byMatch = new Map<string, PublicMatchParticipant[]>();
@@ -220,20 +245,95 @@ export function BracketBoard({
             />
           ) : (
             <div className="grid gap-4 md:auto-cols-[minmax(260px,1fr)] md:grid-flow-col md:overflow-x-auto md:pb-2">
-              {st.rounds.map((r) => (
-                <div key={r.key} className="space-y-2">
-                  <h4 className="sticky top-14 z-10 rounded bg-slate-200 px-2 py-1 text-sm font-bold uppercase tracking-wide text-slate-800 md:static">
-                    {r.round_name}
-                  </h4>
-                  {r.matches.map((m) => (
-                    <MatchCard key={m.id} match={m} participants={byMatch.get(m.id) ?? []} />
-                  ))}
-                </div>
-              ))}
+              {st.rounds.map((r) => {
+                const done = st.stage_type === 'pool' && poolDone(r.matches);
+                const open = !done || openPools.has(r.key + st.stage_id);
+                const poolId = r.matches[0]?.pool_id;
+                const table = standings
+                  .filter((x) => x.pool_id === poolId)
+                  .sort((a, b) => (a.pool_rank ?? 99) - (b.pool_rank ?? 99));
+                const toggle = () =>
+                  setOpenPools((prev) => {
+                    const next = new Set(prev);
+                    const k = r.key + st.stage_id;
+                    if (next.has(k)) next.delete(k);
+                    else next.add(k);
+                    return next;
+                  });
+                return (
+                  <div key={r.key} className="space-y-2">
+                    <h4 className="sticky top-14 z-10 flex items-center justify-between rounded bg-slate-200 px-2 py-1 text-sm font-bold uppercase tracking-wide text-slate-800 md:static">
+                      {r.round_name}
+                      {done && (
+                        <span className="rounded bg-field px-1.5 text-xs normal-case tracking-normal text-white">
+                          Complete
+                        </span>
+                      )}
+                    </h4>
+                    {done && <PoolTable rows={table} advanced={inPlayoffs} />}
+                    {done && (
+                      <button
+                        type="button"
+                        onClick={toggle}
+                        aria-expanded={open}
+                        className="min-h-touch w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        {open ? 'Hide games' : `Show ${r.matches.length} games`}
+                      </button>
+                    )}
+                    {open &&
+                      r.matches.map((m) => (
+                        <MatchCard key={m.id} match={m} participants={byMatch.get(m.id) ?? []} />
+                      ))}
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>
       ))}
     </div>
+  );
+}
+
+/** A finished pool's final table: rank, team, W-L, and who advanced. */
+function PoolTable({
+  rows,
+  advanced,
+}: {
+  rows: PublicPoolStanding[];
+  advanced: Set<string | null>;
+}) {
+  if (rows.length === 0) return null;
+  // When every team in the pool goes through (e.g. eSports), the badge says nothing.
+  const someOut = rows.some((r) => !(r.advanced || advanced.has(r.participant_id)));
+  return (
+    <ol className="space-y-1 rounded-lg border border-slate-300 bg-white p-2 shadow-sm">
+      {rows.map((r) => {
+        const up = someOut && (r.advanced || advanced.has(r.participant_id));
+        return (
+          <li
+            key={r.id}
+            className={cx(
+              'flex items-center gap-2 rounded px-2 py-1.5',
+              up ? 'bg-emerald-50 font-bold' : 'bg-slate-50',
+            )}
+          >
+            <span className="w-5 tabular-nums">{r.pool_rank ?? '–'}</span>
+            <UnitIcon unit={r.unit} size={20} />
+            <span className="min-w-0 flex-1 truncate">{r.unit}</span>
+            {up && (
+              <span className="shrink-0 rounded bg-field px-1.5 text-xs font-bold text-white">
+                Advanced
+              </span>
+            )}
+            <span className="shrink-0 text-sm font-normal tabular-nums text-slate-700">
+              {r.wins}-{r.losses}
+              {r.ties ? `-${r.ties}` : ''}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
